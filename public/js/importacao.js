@@ -15,7 +15,7 @@ const COM_CAMPOS = [
 ];
 const IMP_TIPOS = [
   {id:"receitas", label:"Faturamento e receitas", desc:"Relatório de vendas ou faturamento do mês.", cats:["faturamento","receita","deducao"], assinado:true},
-  {id:"despesas", label:"Despesas pagas", desc:"Contas pagas, extrato ou razão de despesas.", cats:["ocupacao","marketing","outras_despesas","custos_extras","deducao"]},
+  {id:"despesas", label:"Extrato bancário e despesas", desc:"Extrato do banco (entrada +, saída −) ou relatório de contas pagas.", cats:["ocupacao","marketing","outras_despesas","custos_extras","deducao"], extrato:true},
   {id:"folha", label:"Folha de pagamento", desc:"Resumo da folha, encargos, benefícios e pró-labore.", cats:["pessoal","pro_labore"]},
   {id:"passivo", label:"Passivo", desc:"Saldos de empréstimos, financiamentos e cartões.", cats:["passivo"]},
 ];

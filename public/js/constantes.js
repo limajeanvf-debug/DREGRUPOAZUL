@@ -2,7 +2,7 @@
 // Carregado como script comum antes do componente (ver <head> do Sistema Grupo Azul.dc.html).
 // Versão do sistema, mostrada no menu lateral e na tela de login. Atualize a cada deploy:
 // 1º número = mudança grande, 2º = tela ou recurso novo, 3º = correção. A data é a do deploy (aaaa-mm-dd).
-const VERSAO_SISTEMA = "1.4.2", VERSAO_DATA = "2026-11-24";
+const VERSAO_SISTEMA = "1.5.2", VERSAO_DATA = "2026-12-09";
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 // De 2025 até o ano que vem: a competência vigente sempre existe na lista de anos.
 const YEARS = Array.from({length: Math.max(3, new Date().getFullYear() - 2025 + 2)}, (_,i)=>2025+i);
