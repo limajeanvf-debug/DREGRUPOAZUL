@@ -475,7 +475,7 @@
         <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:18px 22px;display:flex;flex-direction:column;gap:6px;">
           <div style="font-size:15px;font-weight:700;">Importar relatórios para o DRE</div>
           <div style="font-size:13px;color:#1D4ED8;font-weight:700;">{{ impDestino }}</div>
-          <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:760px;text-wrap:pretty;">Envie os relatórios do mês em .xlsx, .xls, .csv ou PDF. O relatório de faturamento do sistema de vendas (PDF ou planilha) é reconhecido sozinho: tarifas de Azul Viagens, Azul Linhas e Consolidação, receita (DU + comissão) de cada uma e mark-up vão direto para as linhas certas, e a competência acompanha o período do relatório. Os itens com a mesma descrição são somados e lançados na linha do DRE escolhida. As escolhas ficam guardadas e são sugeridas nos próximos meses. Para trocar a operação ou a competência, use os seletores acima.</div>
+          <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:760px;text-wrap:pretty;">Envie os relatórios do mês em .xlsx, .xls, .csv ou PDF. O relatório de faturamento do sistema de vendas (PDF ou planilha) é reconhecido sozinho: tarifas de Azul Viagens, Azul Linhas e Consolidação, receita (DU + comissão) de cada uma e mark-up vão direto para as linhas certas, e a competência acompanha o período do relatório. Os itens com a mesma descrição são somados e lançados na linha do DRE escolhida. No extrato bancário, os itens lançados saem da lista, os valores são sempre somados (vários extratos no mês vão se acumulando) e cada lançamento só entra uma vez. As escolhas ficam guardadas e são sugeridas nos próximos meses. Para trocar a operação ou a competência, use os seletores acima.</div>
           <sc-if value="{{ impSemPerm }}" hint-placeholder-val="{{ false }}">
             <div style="font-size:12.5px;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-top:4px;">Seu acesso permite conferir, mas não lançar valores no DRE.</div>
           </sc-if>
@@ -624,6 +624,26 @@
         </sc-if>
         <sc-if value="{{ impMsgSolta }}" hint-placeholder-val="{{ false }}">
           <div style="font-size:13px;font-weight:600;color:{{ impMsgCor }};">{{ impMsg }}</div>
+        </sc-if>
+        <sc-if value="{{ impTemLotes }}" hint-placeholder-val="{{ false }}">
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow:hidden;">
+            <div style="padding:14px 22px;border-bottom:1px solid #EEF1F6;">
+              <div style="font-size:14px;font-weight:700;">Extratos já lançados</div>
+              <div style="font-size:12px;color:#667085;margin-top:2px;text-wrap:pretty;">Cada lançamento do extrato só entra uma vez no DRE. Se o mesmo extrato (ou outro que repete dias) for importado de novo, o que já foi lançado sai da lista sozinho.</div>
+            </div>
+            <sc-for list="{{ impLotes }}" as="l" hint-placeholder-count="2">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 22px;border-top:1px solid #F1F4F9;font-size:12.5px;">
+                <div style="flex:1 1 260px;min-width:0;">
+                  <div style="font-weight:700;overflow-wrap:anywhere;">{{ l.arquivo }}</div>
+                  <div style="color:#667085;font-variant-numeric:tabular-nums;">{{ l.info }}</div>
+                </div>
+                <div style="color:#94A3B8;font-size:12px;">{{ l.por }}</div>
+                <sc-if value="{{ l.podeDesfazer }}" hint-placeholder-val="{{ false }}">
+                  <button sc-camel-on-click="{{ l.onDesfazer }}" style="background:#fff;border:1px solid #FECDCA;color:#B42318;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">Desfazer</button>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
         </sc-if>
       </sc-if>
       <sc-if value="{{ isFd }}" hint-placeholder-val="{{ false }}">
@@ -2503,7 +2523,7 @@ class Component extends DCLogic {
     fdEmp: "azul", fdComp: MODO_PREVIA ? FD_DEMO_COMP.azul : compAtualISO(), fdDados: {}, fdDraft: {}, fdMsg: "", fdErro: "", fdHover: -1, comDiaHover: -1,
     hdChamados: [], hdAtendentes: [], hdFiltro: "abertos", hdSel: null, hdFormOpen: false, hdNovo: hdNovoVazio(), hdErro: "", hdErroDet: "", hdResposta: "", hdInterno: false,
     comVendas: [], comLotes: [], comCarregado: false, comSub: "painel", comComissoes: {}, comMetrica: "liquido", cmComp: compAtualISO(), cmDados: null, cmCompCarregada: "", cmCarregando: false, cmSujo: false, cmSalvando: false, cmMsg: "", cmMsgErro: false, cmInfo: "", comAno: "", comMes: "", comLoja: "", comVendedor: "", comArq: null, comErroImp: "", comImpMsg: "", comEnviando: false, comErro: "",
-    impArq: {}, impBusca: {}, impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
+    impArq: {}, impBusca: {}, extLotes: [], extLotesOk: false, extLotesErro: "", impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
     rhColab: [], rhAus: [], rhSub: "painel", rhBusca: "", rhLoja: "", rhDesligados: false, rhForm: rhFormVazio(), rhFormOpen: false, rhAusFormOpen: false, ausForm: ausFormVazio(), rhErro: "",
   };
 
@@ -4234,7 +4254,10 @@ class Component extends DCLogic {
     const f = e.target.files && e.target.files[0]; e.target.value = "";
     if(!f) return;
     this.setState({impErro:"", impMsg:""});
-    lerRelatorioDre(f).then(p=>{
+    const ehExt = !!(IMP_TIPOS.find(x=>x.id===tipo)||{}).extrato;
+    // Extrato em PDF: leitor próprio (todas as páginas, crédito +, débito −). Outros PDFs seguem o leitor genérico.
+    const ler = ehExt && /\.pdf$/i.test(f.name) ? pdfExtrato(f).catch(()=>null).then(r=>r || lerRelatorioDre(f)) : lerRelatorioDre(f);
+    ler.then(async p=>{
       let colDesc = acharColuna(p.cab, ["descricao","historico","conta","categoria","rubrica","evento","item","nome","titulo"]);
       if(colDesc<0) colDesc = p.cab.findIndex((_,i)=>p.linhas.some(r=>typeof r[i]==="string" && r[i].trim() && !isFinite(numBR(r[i]))));
       let colValor = acharColuna(p.cab, ["valor liquido","valor pago","valor total","valor","total","montante","saldo","liquido","vlr"], new Set([colDesc]));
@@ -4248,10 +4271,10 @@ class Component extends DCLogic {
         extra.colDC = acharColuna(p.cab, ["d c","c d","dc","natureza","tipo de lancamento","tipo lancamento","sinal"], new Set([colDesc]));
         if(extra.colCred>=0 && extra.colDeb>=0) colValor = extra.colCred;
       }
-      // Relatório de faturamento reconhecido: a competência do DRE acompanha o período do relatório.
-      if(p.automatico && p.periodo && p.periodo.ini.slice(0,7)===p.periodo.fim.slice(0,7)){
+      // Relatório de faturamento ou extrato: a competência do DRE acompanha o período do arquivo.
+      if((p.automatico || ehExt) && p.periodo && p.periodo.ini.slice(0,7)===p.periodo.fim.slice(0,7)){
         const ano = +p.periodo.ini.slice(0,4), mes = +p.periodo.ini.slice(5,7)-1;
-        if(YEARS.includes(ano) && (ano!==this.state.year || mes!==this.state.month)){ Object.assign(patch, {year:ano, month:mes}); patch.impMsg = "Competência ajustada para "+MESES[mes]+"/"+ano+", o período do relatório."; patch.impMsgOk = true; }
+        if(YEARS.includes(ano) && (ano!==this.state.year || mes!==this.state.month)){ Object.assign(patch, {year:ano, month:mes}); patch.impMsg = "Competência ajustada para "+MESES[mes]+"/"+ano+", o período do "+(ehExt?"extrato":"relatório")+"."; patch.impMsgOk = true; }
       }
       const unit = this.state.units[this.state.opIndex];
       if(p.automatico && unit && unit.tipo!=="turismo") patch.impErro = "Este é um relatório de faturamento de turismo. Escolha a operação Loja Azul Viagens Shopping Recife ou Sonho Azul antes de lançar.";
@@ -4264,8 +4287,58 @@ class Component extends DCLogic {
         this.setState(st=>({...patch, impArq:{...st.impArq, folha:{...p, colColab, colDesc: larga ? -1 : cd, colValor: Math.max(0, cv<0 ? colValor : cv)}}}));
         return;
       }
+      if(ehExt){
+        // Retira os lançamentos que já foram para o DRE (mesmo extrato ou extratos que se sobrepõem).
+        const r = await this.extFiltrar(p);
+        if(r.erro){ this.setState({...patch, impErro:r.erro}); return; }
+        if(r.retirados) patch.impMsg = (patch.impMsg ? patch.impMsg+" " : "") + r.retirados+" lançamento(s) deste extrato já estavam no DRE"+(r.quando?" ("+r.quando+")":"")+" e foram retirados da lista.";
+        patch.impMsgOk = true;
+      }
       this.setState(st=>({...patch, impArq:{...st.impArq, [tipo]:{...p, ...extra, colDesc:Math.max(0,colDesc), colValor:Math.max(0,colValor)}}}));
     }).catch(err=>this.setState({impErro:err.message}));
+  }
+  // Extrato: calcula a impressão digital de cada lançamento e tira da lista os que já foram lançados no DRE.
+  async extFiltrar(p){
+    const fps = await digitaisExtrato(p.linhas);
+    let ja = new Set(), lotes = [];
+    if(API_BASE_URL){
+      try{ const r = await apiFetch("/api/extrato/verificar", {method:"POST", body:JSON.stringify({fps})}); ja = new Set((r&&r.lancados)||[]); lotes = (r&&r.lotes)||[]; }
+      catch(e){ return {erro:"Não foi possível conferir se este extrato já foi lançado ("+e.message+"). Tente de novo em instantes."}; }
+    } else {
+      const loc = lerJSON(LS_EXT_LANC, {fps:{}, lotes:[]});
+      fps.forEach(f=>{ if(loc.fps[f]!=null) ja.add(f); });
+      const ids = new Set(fps.filter(f=>ja.has(f)).map(f=>loc.fps[f])); lotes = (loc.lotes||[]).filter(l=>ids.has(l.id));
+    }
+    const quando = lotes.length ? "lançado em "+lotes.map(l=>new Date(l.criado_em).toLocaleDateString("pt-BR")+(l.usuario?" por "+l.usuario:"")).filter((x,i,a)=>a.indexOf(x)===i).slice(0,3).join(", ") : "";
+    if(fps.length && fps.every(f=>ja.has(f))) return {erro:"Este extrato já foi importado: todos os "+fps.length+" lançamentos já estão no DRE"+(quando?" ("+quando+")":"")+". Nada foi alterado."};
+    const manter = fps.map((f,i)=>!ja.has(f));
+    p.linhas = p.linhas.filter((_,i)=>manter[i]); p.fps = fps.filter((_,i)=>manter[i]);
+    return {retirados: fps.length - p.fps.length, quando};
+  }
+  // Lotes de extrato lançados (para conferir e, se for o caso, desfazer).
+  extCarregarLotes(){
+    if(this._extLotesBusy) return; this._extLotesBusy = true;
+    const fim = (lotes, erro)=>{ this._extLotesBusy = false; this.setState({extLotes:lotes||[], extLotesOk:true, extLotesErro:erro||""}); };
+    if(!API_BASE_URL){ fim(lerJSON(LS_EXT_LANC, {lotes:[]}).lotes); return; }
+    apiFetch("/api/extrato/lotes").then(r=>fim((r&&r.lotes)||[])).catch(e=>fim([], "Não foi possível carregar os extratos lançados."));
+  }
+  async extDesfazer(l){
+    if(!confirm("Desfazer o lançamento do extrato "+l.arquivo+"?\n\nOs valores que ele somou no DRE ("+l.qtd+" lançamentos) serão retirados e o extrato poderá ser importado de novo.")) return;
+    try{
+      if(API_BASE_URL) await apiFetch("/api/extrato/lotes/"+l.id, {method:"DELETE"});
+      else {
+        const loc = lerJSON(LS_EXT_LANC, {fps:{}, lotes:[]}); const lote = loc.lotes.find(x=>x.id===l.id);
+        if(lote){ const units = [...this.state.units];
+          (lote.linhas||[]).forEach(x=>{ const i = units.findIndex(u=>u.name===x.op); if(i<0) return; const u = {...units[i]}, values = {...u.values}, key = x.ano+"-"+(x.mes-1);
+            values[x.id] = {...values[x.id], [key]: Math.round(((values[x.id]||{})[key]||0)*100 - x.valor*100)/100}; u.values = values; units[i] = u; });
+          this.setState({units}); this.persistData(units); }
+        Object.keys(loc.fps).forEach(f=>{ if(loc.fps[f]===l.id) delete loc.fps[f]; }); loc.lotes = loc.lotes.filter(x=>x.id!==l.id);
+        localStorage.setItem(LS_EXT_LANC, JSON.stringify(loc));
+      }
+      this.logAudit("Desfez extrato no DRE", l.arquivo+" · "+l.qtd+" lançamento(s)");
+      this.setState({impMsg:"Extrato "+l.arquivo+" desfeito: os valores saíram do DRE.", impMsgOk:true});
+      this.loadFromApi(); this.extCarregarLotes();
+    }catch(e){ this.setState({impMsg:"Não foi possível desfazer: "+e.message, impMsgOk:false}); }
   }
   impCols(tipo, campo, v){ this.setState(st=>({impArq:{...st.impArq, [tipo]:{...st.impArq[tipo], [campo]:Number(v)}}})); }
   impRemover(tipo){ this.setState(st=>{ const x = {...st.impArq}; delete x[tipo]; return {impArq:x}; }); }
@@ -4273,13 +4346,13 @@ class Component extends DCLogic {
     this.setState(st=>{ const impMap = {...st.impMap, [k]:v}; try{ localStorage.setItem(LS_IMP_MAP, JSON.stringify(impMap)); }catch(e){} return {impMap}; });
   }
   impGrupos(t, a){
-    const ck = a.colDesc+"|"+a.colValor;
+    const ck = a.colDesc+"|"+a.colValor+"|"+a.linhas.length;
     if(a._gk===ck) return a._grupos;
     const m = new Map();
     const duasCols = t.extrato && a.colCred>=0 && a.colDeb>=0, temDC = t.extrato && a.colDC>=0;
     // Extrato sem sinal nenhum (sem negativos, sem D/C, sem crédito/débito): é relatório de contas pagas, tudo saída.
     const semSinal = t.extrato && !duasCols && !temDC && !a.linhas.some(r=>numBR(r[a.colValor])<0);
-    for(const row of a.linhas){
+    for(let ri=0; ri<a.linhas.length; ri++){ const row = a.linhas[ri];
       const desc = String(row[a.colDesc]==null?"":row[a.colDesc]).trim(); if(!desc) continue;
       const chave = normTxt(desc); if(!chave || /^(sub ?)?total\b|^saldo\b/.test(chave)) continue;
       let v;
@@ -4291,7 +4364,7 @@ class Component extends DCLogic {
       }
       if(!isFinite(v) || v===0) continue;
       if(!t.assinado && !t.extrato) v = Math.abs(v);
-      const g = m.get(chave) || {desc, chave, valor:0, n:0}; g.valor += v; g.n++; m.set(chave, g);
+      const g = m.get(chave) || {desc, chave, valor:0, n:0, idx:[]}; g.valor += v; g.n++; g.idx.push(ri); m.set(chave, g);
     }
     const alfa = (x,y)=>x.desc.localeCompare(y.desc, "pt-BR", {sensitivity:"base", numeric:true});
     // Extrato: primeiro as entradas, depois as saídas, cada bloco em ordem alfabética.
@@ -4328,30 +4401,61 @@ class Component extends DCLogic {
   impColabOps(chave, ops){
     this.setState(st=>{ const impColab = {...st.impColab, [chave]:ops}; try{ localStorage.setItem(LS_IMP_COLAB, JSON.stringify(impColab)); }catch(e){} return {impColab}; });
   }
-  async impLancar(somaOps){
+  async impLancar(somaOps, somaExt, ext){
     const s = this.state; if(s.impEnviando) return;
+    somaExt = somaExt || {}; ext = ext || {idx:[], fps:[]};
     const key = s.year+"-"+s.month, ano = s.year, mes = s.month, modo = s.impModo;
-    const alvos = [];
-    Object.entries(somaOps).forEach(([idxTxt, soma])=>{ const idx = +idxTxt, unit = s.units[idx]; if(!unit) return;
-      Object.keys(soma).forEach(id=>{ const atual = getVal(unit,id,ano,mes); alvos.push({idx, unit, id, valor: Math.round(((modo==="somar"?atual:0)+soma[id])*100)/100}); }); });
-    if(!alvos.length) return;
+    // Destino de cada linha: relatórios comuns seguem "Substituir/Somar"; o extrato sempre soma por cima.
+    const alvos = [], alvosExt = [];
+    const idxs = [...new Set(Object.keys(somaOps).concat(Object.keys(somaExt)).map(Number))];
+    idxs.forEach(idx=>{ const unit = s.units[idx]; if(!unit) return; const so = somaOps[idx]||{}, se = somaExt[idx]||{};
+      [...new Set(Object.keys(so).concat(Object.keys(se)))].forEach(id=>{ const atual = getVal(unit,id,ano,mes);
+        const base = (id in so) ? (modo==="somar" ? atual : 0) + so[id] : atual;
+        if(id in so) alvos.push({idx, unit, id, valor: Math.round(base*100)/100});
+        if(id in se) alvosExt.push({idx, unit, id, delta: se[id]});
+        alvos._final = alvos._final || {}; alvos._final[idx+"|"+id] = Math.round((base + (se[id]||0))*100)/100; }); });
+    const temExt = ext.idx.length>0;
+    if(!alvos.length && !temExt) return;
+    const finais = alvos._final || {};
     this.setState(st=>{ const units = [...st.units];
-      alvos.forEach(a=>{ const u = {...units[a.idx]}; const values = {...u.values}; values[a.id] = {...values[a.id], [key]:a.valor}; u.values = values; units[a.idx] = u; });
+      Object.entries(finais).forEach(([k,v])=>{ const [i, id] = k.split("|"); const u = {...units[+i]}; const values = {...u.values}; values[id] = {...values[id], [key]:v}; u.values = values; units[+i] = u; });
       this.persistData(units); return {units, impEnviando:true, impMsg:"Gravando…", impMsgOk:true}; });
-    const nomes = [...new Set(alvos.map(a=>a.unit.name))];
-    this.logAudit("Importou relatórios no DRE", nomes.join(", ")+" · "+MESES[mes]+"/"+ano+" · "+alvos.length+" linha(s) · "+(modo==="somar"?"somou":"substituiu"));
-    const pronto = alvos.length+" linha(s) lançadas no DRE de "+MESES[mes]+"/"+ano+" · "+nomes.join(", ")+".";
-    if(!API_BASE_URL){ this.setState({impEnviando:false, impArq:{}, impMsg:pronto, impMsgOk:true}); return; }
-    let falhas = 0;
+    const nomes = [...new Set(alvos.concat(alvosExt).map(a=>a.unit.name))];
+    const nLinhas = Object.keys(finais).length;
+    this.logAudit("Importou relatórios no DRE", nomes.join(", ")+" · "+MESES[mes]+"/"+ano+" · "+nLinhas+" linha(s)"+(alvos.length?" · "+(modo==="somar"?"somou":"substituiu"):"")+(temExt?" · extrato "+ext.arquivo+" ("+ext.idx.length+" lançamentos)":""));
+    // Depois de lançar: tira do extrato os itens que foram lançados; os demais relatórios saem da tela.
+    const restoImp = st=>{ const x = {}; const a = st.impArq[ext.tipo];
+      if(temExt && a){ const fora = new Set(ext.idx); const linhas = a.linhas.filter((_,i)=>!fora.has(i)), fps = (a.fps||[]).filter((_,i)=>!fora.has(i));
+        if(linhas.length) x[ext.tipo] = {...a, linhas, fps, _gk:null, info:linhas.length+" lançamento(s) ainda sem linha do DRE"}; }
+      return x; };
+    const resto = temExt ? " "+ext.idx.length+" lançamento(s) do extrato saíram da lista." : "";
+    const pronto = nLinhas ? nLinhas+" linha(s) lançadas no DRE de "+MESES[mes]+"/"+ano+" · "+nomes.join(", ")+"."+resto : resto.trim();
+    const loteLinhas = alvosExt.map(a=>({op:a.unit.name, id:a.id, ano, mes:mes+1, valor:a.delta}));
+    if(!API_BASE_URL){
+      if(temExt){ const loc = lerJSON(LS_EXT_LANC, {fps:{}, lotes:[]}); const id = Date.now();
+        ext.fps.forEach(f=>{ loc.fps[f] = id; });
+        loc.lotes = [{id, arquivo:ext.arquivo, ano, mes:mes+1, qtd:ext.idx.length, entradas:ext.entradas, saidas:ext.saidas, criado_em:new Date().toISOString(), usuario:"", linhas:loteLinhas}].concat(loc.lotes||[]).slice(0,200);
+        try{ localStorage.setItem(LS_EXT_LANC, JSON.stringify(loc)); }catch(e){} }
+      this.setState(st=>({impEnviando:false, impArq:restoImp(st), impMsg:pronto, impMsgOk:true})); if(temExt) this.extCarregarLotes(); return;
+    }
+    let falhas = 0, erroExt = "";
     for(const a of alvos){
       const opId = s.opIdByName[a.unit.name], catId = s.catIdByCode[a.id];
       if(!opId || catId==null){ falhas++; continue; }
       try{ await apiFetch("/api/lancamentos", {method:"PUT", body:JSON.stringify({operacaoId:opId, categoriaId:catId, credorManualId:null, mes:mes+1, ano, valor:a.valor})}); }
       catch(e){ falhas++; }
     }
-    this.loadFromApi();
+    if(temExt){
+      // Uma só chamada: o servidor confere que nenhum lançamento já foi usado, soma no DRE e registra tudo junto.
+      const linhas = alvosExt.map(a=>({operacaoId:s.opIdByName[a.unit.name], categoriaId:s.catIdByCode[a.id], valor:a.delta}));
+      if(linhas.some(l=>!l.operacaoId || l.categoriaId==null)) erroExt = "linha do DRE ou operação não encontrada no servidor";
+      else try{ await apiFetch("/api/extrato/lancar", {method:"POST", body:JSON.stringify({arquivo:ext.arquivo, ano, mes:mes+1, fps:ext.fps, qtd:ext.idx.length, entradas:Math.round(ext.entradas*100)/100, saidas:Math.round(ext.saidas*100)/100, linhas})}); }
+      catch(e){ erroExt = /409|já/.test(e.message) ? "parte destes lançamentos já tinha sido lançada (talvez por outro usuário). Importe o extrato de novo para ver só o que falta" : e.message; }
+    }
+    this.loadFromApi(); if(temExt) this.extCarregarLotes();
+    if(erroExt){ this.setState({impEnviando:false, impMsg:"O extrato não foi lançado: "+erroExt+".", impMsgOk:false}); return; }
     this.setState(falhas ? {impEnviando:false, impMsg:(alvos.length-falhas)+" de "+alvos.length+" linha(s) gravadas no servidor. As demais ficaram só neste navegador; tente lançar de novo.", impMsgOk:false}
-      : {impEnviando:false, impArq:{}, impMsg:pronto, impMsgOk:true});
+      : st=>({impEnviando:false, impArq:restoImp(st), impMsg:pronto, impMsgOk:true}));
   }
   impVals(){
     const s = this.state;
@@ -4364,6 +4468,9 @@ class Component extends DCLogic {
     // somaOps: {índice da operação: {linha do DRE: valor}}. A folha pode dividir o custo de um colaborador entre operações.
     const somaOps = {};
     const somar = (idx, id, v)=>{ const o = (somaOps[idx] = somaOps[idx] || {}); o[id] = Math.round(((o[id]||0)+v)*100)/100; };
+    // Extrato: sempre SOMA ao DRE (vários extratos no mês vão se acumulando). Guarda quais lançamentos vão junto.
+    const somaExt = {}, ext = {tipo:"", arquivo:"", fps:[], idx:[], entradas:0, saidas:0};
+    const somarExt = (idx, id, v)=>{ const o = (somaExt[idx] = somaExt[idx] || {}); o[id] = Math.round(((o[id]||0)+v)*100)/100; };
     const ativas = s.units.map((u,i)=>({u,i})).filter(x=>x.u.ativo!==false);
     const tipos = IMP_TIPOS.map(t=>{
       const a = s.impArq[t.id];
@@ -4390,7 +4497,10 @@ class Component extends DCLogic {
         // Extrato: entrada (+) soma em receita/faturamento; saída (−) soma como despesa. Entrada numa linha de despesa
         // (estorno, devolução) diminui a despesa.
         if(v && v!=="__ign" && !porColab){ const d = DETAIL_ROWS.find(x=>x.id===v); const ehReceita = d && (d.cat==="faturamento" || d.cat==="receita");
-          somar(s.opIndex, v, t.extrato ? (ehReceita ? g.valor : -g.valor) : g.valor); }
+          if(t.extrato) somarExt(s.opIndex, v, ehReceita ? g.valor : -g.valor); else somar(s.opIndex, v, g.valor); }
+        // Itens do extrato já classificados (inclusive "Ignorar") saem da lista depois de lançados.
+        if(t.extrato && v && g.idx){ ext.tipo = t.id; ext.arquivo = a.nome; g.idx.forEach(i=>{ ext.idx.push(i); if(a.fps) ext.fps.push(a.fps[i]); });
+          if(g.valor>0) ext.entradas += g.valor; else ext.saidas -= g.valor; }
         total += g.valor; if(g.valor>0) entradas += g.valor; else saidas += -g.valor;
         const bk = t.id+"|busca|"+g.chave, busca = (s.impBusca||{})[bk];
         const sinal = t.extrato ? (g.valor>0 ? "+ " : "− ") : "";
@@ -4437,17 +4547,25 @@ class Component extends DCLogic {
         onColDesc:(e)=>this.impCols(t.id,"colDesc",e.target.value), onColValor:(e)=>this.impCols(t.id,"colValor",e.target.value), onRemover:()=>this.impRemover(t.id)};
     });
     const modo = s.impModo;
-    const opsUsadas = Object.keys(somaOps).map(Number);
+    const opsUsadas = [...new Set(Object.keys(somaOps).concat(Object.keys(somaExt)).map(Number))];
     const varias = opsUsadas.length>1 || (opsUsadas.length===1 && opsUsadas[0]!==s.opIndex);
     const resumo = [];
-    opsUsadas.forEach(idx=>{ const u = s.units[idx];
-      Object.keys(somaOps[idx]).forEach(id=>{ const d = DETAIL_ROWS.find(x=>x.id===id); const atual = getVal(u,id,s.year,s.month); const v = somaOps[idx][id]; const novo = modo==="somar" ? atual+v : v;
+    opsUsadas.forEach(idx=>{ const u = s.units[idx], so = somaOps[idx]||{}, se = somaExt[idx]||{};
+      [...new Set(Object.keys(so).concat(Object.keys(se)))].forEach(id=>{ const d = DETAIL_ROWS.find(x=>x.id===id); const atual = getVal(u,id,s.year,s.month);
+        const v = (so[id]||0) + (se[id]||0); const novo = (modo==="somar" || !(id in so) ? atual : 0) + v;
         resumo.push({label:(varias ? u.name+" · " : "")+catLabel[d.cat]+" · "+d.label, atual:formatMoeda(atual), imp:formatMoeda(v), novo:formatMoeda(novo), ordem:idx*1000+DETAIL_ROWS.indexOf(d)}); }); });
     resumo.sort((x,y)=>x.ordem-y.ordem);
-    const lancavel = pode && resumo.length>0 && !s.impEnviando && !pendColab;
+    const lancavel = pode && (resumo.length>0 || ext.idx.length>0) && !s.impEnviando && !pendColab;
     const avisos = [];
     if(pendColab) avisos.push(pendColab+" colaborador(es) sem operação: escolha onde cada um trabalha para liberar o lançamento.");
-    if(pendTotal) avisos.push(pendTotal+" item(ns) sem linha do DRE não entram no lançamento.");
+    if(pendTotal) avisos.push(pendTotal+" item(ns) sem linha do DRE não entram no lançamento"+(ext.tipo ? " e continuam na lista do extrato para classificar depois." : "."));
+    if(ext.tipo) avisos.push("Extrato: os valores são sempre somados ao DRE, e os itens lançados saem da lista.");
+    if(!s.extLotesOk) setTimeout(()=>this.extCarregarLotes(), 0);
+    const ehAdm = !!(s.session && s.session.role==="admin") || !API_BASE_URL;
+    const extLotes = (s.extLotes||[]).slice(0,12).map(l=>({arquivo:l.arquivo,
+      info:(l.mes?MESES[l.mes-1]+"/"+l.ano+" · ":"")+l.qtd+" lançamento(s) · entradas "+formatMoeda(Number(l.entradas)||0)+" · saídas "+formatMoeda(Number(l.saidas)||0),
+      por:new Date(l.criado_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})+(l.usuario?" · "+l.usuario:""),
+      podeDesfazer:ehAdm, onDesfazer:()=>this.extDesfazer(l)}));
     return {
       isImport:true, impDestino:unit.name+" · "+MESES[s.month]+"/"+s.year, impSemPerm:!pode, impTipos:tipos, impBlocos:blocos, impErro:s.impErro,
       impTemColabs: colabsOut.length>0, impColabs: colabsOut, impColabPend: pendColab ? pendColab+" sem operação" : "Todos alocados", impColabPendCor: pendColab ? "#B42318" : "#047857",
@@ -4455,12 +4573,13 @@ class Component extends DCLogic {
         const impColab = {...s2.impColab}; F.colabs.forEach(c=>{ if(!(impColab[c.chave]||[]).some(n=>ativas.some(x=>x.u.name===n))) impColab[c.chave] = [nome]; });
         try{ localStorage.setItem(LS_IMP_COLAB, JSON.stringify(impColab)); }catch(e){} this.setState({impColab}); },
       impColabTodosLabel: "Colocar os pendentes em " + unit.name,
-      impTemResumo:resumo.length>0, impResumo:resumo,
+      impTemResumo:resumo.length>0 || ext.idx.length>0, impResumo:resumo,
+      impTemLotes: extLotes.length>0, impLotes: extLotes,
       impModoOpcoes:[["substituir","Substituir valores atuais"],["somar","Somar aos valores atuais"]].map(([id,l])=>({label:l, bg:modo===id?"#fff":"transparent", fg:modo===id?"#1D4ED8":"#475569", sombra:modo===id?"0 1px 2px rgba(16,24,40,.08)":"none", onClick:()=>this.setState({impModo:id})})),
       impAvisoPend: avisos.join(" "),
-      impBotao: s.impEnviando ? "Gravando…" : "Lançar "+resumo.length+" linha(s) no DRE de "+MESES[s.month]+"/"+s.year,
-      impDesabilitado:!lancavel, impBotaoOpac: lancavel ? 1 : .5, onImpLancar:()=>this.impLancar(somaOps),
-      impMsg:s.impMsg, impMsgCor: s.impMsgOk ? "#047857" : "#B42318", impMsgSolta: !!s.impMsg && !resumo.length,
+      impBotao: s.impEnviando ? "Gravando…" : resumo.length ? "Lançar "+resumo.length+" linha(s) no DRE de "+MESES[s.month]+"/"+s.year : "Retirar "+ext.idx.length+" item(ns) ignorado(s) da lista",
+      impDesabilitado:!lancavel, impBotaoOpac: lancavel ? 1 : .5, onImpLancar:()=>this.impLancar(somaOps, somaExt, ext),
+      impMsg:s.impMsg, impMsgCor: s.impMsgOk ? "#047857" : "#B42318", impMsgSolta: !!s.impMsg && !resumo.length && !ext.idx.length,
     };
   }
   // ---------- Help desk ----------
