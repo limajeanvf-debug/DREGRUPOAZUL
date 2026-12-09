@@ -166,6 +166,23 @@ async function bootstrapSchema() {
     await pool.query('ALTER TABLE dre.faturas_adm ADD COLUMN IF NOT EXISTS dre JSONB');
     // Código de barras (linha digitável) do boleto, para pagar depois. O PDF do boleto nunca chega ao servidor.
     await pool.query('ALTER TABLE dre.faturas_adm ADD COLUMN IF NOT EXISTS codigo TEXT');
+    // Extratos lançados no DRE: só impressões digitais (hash) dos lançamentos e os valores somados por linha.
+    // Nenhum dado do extrato (nomes, históricos, documentos) é gravado.
+    await pool.query(`CREATE TABLE IF NOT EXISTS dre.extrato_lotes (
+      id SERIAL PRIMARY KEY,
+      arquivo TEXT NOT NULL DEFAULT '',
+      ano INT, mes INT,
+      qtd INT NOT NULL DEFAULT 0,
+      entradas NUMERIC(14,2) NOT NULL DEFAULT 0,
+      saidas NUMERIC(14,2) NOT NULL DEFAULT 0,
+      linhas JSONB NOT NULL DEFAULT '[]',
+      usuario_id INT,
+      criado_em TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS dre.extrato_lancados (
+      fp TEXT PRIMARY KEY,
+      lote_id INT NOT NULL REFERENCES dre.extrato_lotes(id) ON DELETE CASCADE
+    )`);
     logger.info('schema cartoes/responsaveis/adm ok');
   } catch (e) {
     logger.error('bootstrapSchema cartoes falhou: ' + (e.message));
@@ -656,6 +673,77 @@ async function admTransacao(fn) {
   catch (e) { try { await db.query('ROLLBACK'); } catch (_) {} throw e; }
   finally { db.release(); }
 }
+// ---------- Extrato bancário → DRE (cada lançamento entra uma única vez) ----------
+// O extrato é lido no navegador. Chegam aqui só as impressões digitais (SHA-256 abreviado) de cada lançamento
+// e o total a somar em cada linha do DRE.
+const fpOk = f => typeof f === 'string' && /^[0-9a-fx]{8,40}$/.test(f);
+const extLoteOut = r => ({ id: r.id, arquivo: r.arquivo, ano: r.ano, mes: r.mes, qtd: r.qtd, entradas: Number(r.entradas), saidas: Number(r.saidas), criado_em: r.criado_em, usuario: r.usuario || '' });
+app.post('/api/extrato/verificar', auth(), async (req, res) => {
+  const fps = (Array.isArray(req.body && req.body.fps) ? req.body.fps : []).filter(fpOk).slice(0, 20000);
+  if (!fps.length) return res.json({ lancados: [], lotes: [] });
+  const { rows } = await pool.query('SELECT fp, lote_id FROM dre.extrato_lancados WHERE fp = ANY($1)', [fps]);
+  const ids = [...new Set(rows.map(r => r.lote_id))];
+  const lotes = ids.length ? (await pool.query(
+    `SELECT l.*, u.email AS usuario FROM dre.extrato_lotes l LEFT JOIN dre.usuarios u ON u.id=l.usuario_id WHERE l.id = ANY($1)`, [ids])).rows : [];
+  res.json({ lancados: rows.map(r => r.fp), lotes: lotes.map(extLoteOut) });
+});
+app.get('/api/extrato/lotes', auth(), async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT l.*, u.email AS usuario FROM dre.extrato_lotes l LEFT JOIN dre.usuarios u ON u.id=l.usuario_id ORDER BY l.criado_em DESC LIMIT 30`);
+  res.json({ lotes: rows.map(extLoteOut) });
+});
+app.post('/api/extrato/lancar', perm(['importacao']), async (req, res) => {
+  const b = req.body || {};
+  const fps = Array.isArray(b.fps) ? b.fps : [];
+  if (!fps.length || !fps.every(fpOk) || fps.length > 20000) return res.status(400).json({ error: 'lançamentos inválidos' });
+  if (new Set(fps).size !== fps.length) return res.status(400).json({ error: 'lançamentos repetidos no envio' });
+  const ano = parseInt(b.ano, 10), mes = parseInt(b.mes, 10);
+  if (!(ano >= 2000 && ano <= 2100 && mes >= 1 && mes <= 12)) return res.status(400).json({ error: 'competência inválida' });
+  const linhas = (Array.isArray(b.linhas) ? b.linhas : []).map(l => ({ opId: parseInt(l.operacaoId, 10), catId: parseInt(l.categoriaId, 10), valor: Math.round((Number(l.valor) || 0) * 100) / 100 }));
+  if (linhas.some(l => !l.opId || !(l.catId >= 0) || !isFinite(l.valor))) return res.status(400).json({ error: 'linha do DRE inválida' });
+  try {
+    const lote = await admTransacao(async db => {
+      // Trava a tabela para dois envios simultâneos do mesmo extrato não passarem juntos.
+      await db.query('LOCK TABLE dre.extrato_lancados IN SHARE ROW EXCLUSIVE MODE');
+      const ja = await db.query('SELECT count(*)::int AS n FROM dre.extrato_lancados WHERE fp = ANY($1)', [fps]);
+      if (ja.rows[0].n) throw Object.assign(new Error(ja.rows[0].n + ' lançamento(s) deste extrato já estão no DRE'), { status: 409 });
+      for (const l of linhas) {
+        const op = await db.query('SELECT ativo FROM dre.operacoes WHERE id=$1', [l.opId]);
+        if (!op.rows[0]) throw Object.assign(new Error('operação inexistente'), { status: 400 });
+        if (op.rows[0].ativo === false) throw Object.assign(new Error('operação desativada'), { status: 400 });
+      }
+      const ins = await db.query(
+        `INSERT INTO dre.extrato_lotes (arquivo, ano, mes, qtd, entradas, saidas, linhas, usuario_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [String(b.arquivo || '').slice(0, 200), ano, mes, fps.length, Number(b.entradas) || 0, Number(b.saidas) || 0,
+          JSON.stringify(linhas.map(l => ({ ...l, ano, mes }))), req.user.id]);
+      await db.query('INSERT INTO dre.extrato_lancados (fp, lote_id) SELECT unnest($1::text[]), $2', [fps, ins.rows[0].id]);
+      for (const l of linhas) await admDreSomar(db, { opId: l.opId, catId: l.catId, ano, mes, valor: l.valor }, 1, req.user.id);
+      return ins.rows[0];
+    });
+    await logAudit(req.user.id, 'Lançou extrato no DRE', `${lote.arquivo} · ${mes}/${ano} · ${fps.length} lançamento(s) · ${linhas.length} linha(s)`);
+    res.json({ ok: true, lote: extLoteOut(lote) });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    logger.error('extrato lancar: ' + e.message); res.status(500).json({ error: 'falha ao lançar o extrato' });
+  }
+});
+// Desfazer (só admin): retira do DRE o que o lote somou e libera os lançamentos para nova importação.
+app.delete('/api/extrato/lotes/:id', auth(['admin']), async (req, res) => {
+  try {
+    const lote = await admTransacao(async db => {
+      const r = await db.query('SELECT * FROM dre.extrato_lotes WHERE id=$1 FOR UPDATE', [req.params.id]);
+      if (!r.rows[0]) throw Object.assign(new Error('extrato não encontrado'), { status: 404 });
+      for (const l of (r.rows[0].linhas || [])) await admDreSomar(db, l, -1, req.user.id);
+      await db.query('DELETE FROM dre.extrato_lotes WHERE id=$1', [req.params.id]);
+      return r.rows[0];
+    });
+    await logAudit(req.user.id, 'Desfez extrato no DRE', `${lote.arquivo} · ${lote.mes}/${lote.ano} · ${lote.qtd} lançamento(s)`);
+    res.json({ ok: true });
+  } catch (e) {
+    if (e.status) return res.status(e.status).json({ error: e.message });
+    logger.error('extrato desfazer: ' + e.message); res.status(500).json({ error: 'falha ao desfazer o extrato' });
+  }
+});
 // ---------- Fluxo de caixa (só administradores) ----------
 const FLUXO_COLECOES = ['despesas', 'saldos', 'aportes', 'controles', 'movs', 'config', 'planilhas'];
 app.get('/api/fluxo', auth(['admin']), async (req, res) => {
