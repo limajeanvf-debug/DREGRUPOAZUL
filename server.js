@@ -164,6 +164,8 @@ async function bootstrapSchema() {
     )`);
     // Contas Administrativas → DRE: o que a conta somou no DRE (para desfazer ao editar ou excluir).
     await pool.query('ALTER TABLE dre.faturas_adm ADD COLUMN IF NOT EXISTS dre JSONB');
+    // Código de barras (linha digitável) do boleto, para pagar depois. O PDF do boleto nunca chega ao servidor.
+    await pool.query('ALTER TABLE dre.faturas_adm ADD COLUMN IF NOT EXISTS codigo TEXT');
     logger.info('schema cartoes/responsaveis/adm ok');
   } catch (e) {
     logger.error('bootstrapSchema cartoes falhou: ' + (e.message));
@@ -619,7 +621,9 @@ const admOut = r => ({
   venc: r.vencimento ? new Date(r.vencimento).toISOString().slice(0, 10) : '',
   valor: Number(r.valor), pago: !!r.pago, por: r.pago_email || null,
   dre: r.dre ? { codigo: r.dre.codigo, loja: r.dre.loja, ano: r.dre.ano, mes: r.dre.mes, valor: Number(r.dre.valor) } : null,
+  codigo: r.codigo || '',
 });
+const admCodigo = c => { const d = String(c || '').replace(/\D/g, ''); return d.length === 47 || d.length === 48 ? d : null; };
 // ---------- Contas Administrativas → DRE ----------
 // A conta soma o seu valor na linha do DRE (operação = loja, categoria = codigo, competência = mês do vencimento).
 // O que foi somado fica em faturas_adm.dre; ao editar, desfaz e refaz; ao excluir, desfaz.
@@ -727,15 +731,15 @@ app.delete('/api/faturas-adm/tipos/:nome', perm(['faturas', 'contasadm']), async
   res.json({ ok: true });
 });
 app.post('/api/faturas-adm', perm(['faturas', 'contasadm']), async (req, res) => {
-  const { nome, tipo, loja, venc, valor, dre } = req.body;
+  const { nome, tipo, loja, venc, valor, dre, codigo } = req.body;
   if (!String(nome || '').trim()) return res.status(400).json({ erro: 'nome obrigatorio' });
   try {
     const row = await admTransacao(async db => {
       const alvo = await admDreAlvo(db, loja || '', dre, venc, valor);
       const { rows } = await db.query(
-        `INSERT INTO dre.faturas_adm (nome, tipo, loja, vencimento, valor, criado_por, dre)
-         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
-        [String(nome).trim(), tipo || '', loja || '', venc || null, Number(valor) || 0, req.user.id, alvo ? JSON.stringify(alvo) : null]);
+        `INSERT INTO dre.faturas_adm (nome, tipo, loja, vencimento, valor, criado_por, dre, codigo)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+        [String(nome).trim(), tipo || '', loja || '', venc || null, Number(valor) || 0, req.user.id, alvo ? JSON.stringify(alvo) : null, admCodigo(codigo)]);
       await admDreSomar(db, alvo, +1, req.user.id);
       return rows[0];
     });
@@ -784,6 +788,7 @@ app.patch('/api/faturas-adm/:id', perm(['faturas', 'contasadm']), async (req, re
   if (loja !== undefined) add('loja', loja || '');
   if (venc !== undefined) add('vencimento', venc || null);
   if (valor !== undefined) add('valor', Number(valor) || 0);
+  if (req.body.codigo !== undefined) add('codigo', admCodigo(req.body.codigo));
   if (pago !== undefined) {
     add('pago', !!pago);
     add('pago_email', pago ? req.user.email : null);
