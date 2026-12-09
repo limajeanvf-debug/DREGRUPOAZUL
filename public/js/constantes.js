@@ -2,7 +2,7 @@
 // Carregado como script comum antes do componente (ver <head> do Sistema Grupo Azul.dc.html).
 // Versão do sistema, mostrada no menu lateral e na tela de login. Atualize a cada deploy:
 // 1º número = mudança grande, 2º = tela ou recurso novo, 3º = correção. A data é a do deploy (aaaa-mm-dd).
-const VERSAO_SISTEMA = "1.5.2", VERSAO_DATA = "2026-12-09";
+const VERSAO_SISTEMA = "1.6.0", VERSAO_DATA = "2026-12-09";
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 // De 2025 até o ano que vem: a competência vigente sempre existe na lista de anos.
 const YEARS = Array.from({length: Math.max(3, new Date().getFullYear() - 2025 + 2)}, (_,i)=>2025+i);
@@ -163,3 +163,5 @@ const PERFIS_PRONTOS = {
 function perfilDe(pp){ const ids=ABAS_PERM.concat(MODS_PERM).map(a=>a.id); const n=Object.keys(PERFIS_PRONTOS).find(k=>ids.every(i=>PERFIS_PRONTOS[k][i]===pp[i])); return n || "Personalizado"; }
 const LS_HD = "grupoAzul_helpdesk_v1", LS_RH = "grupoAzul_rh_v1";
 const LS_COM = "grupoAzul_comercial_v1", LS_IMP_MAP = "dreAzul_import_map_v1", LS_IMP_COLAB = "dreAzul_import_colab_v1";
+// Extratos já lançados no DRE (sem servidor): impressões digitais dos lançamentos e lotes para desfazer.
+const LS_EXT_LANC = "dreAzul_extrato_lancados_v1";

@@ -26,7 +26,7 @@ function sugerirLinha(desc, cand){
   for(const d of cand){
     const dl = normTxt(d.label); if(dl===t) return d.id;
     const dt = dl.split(" ").filter(w=>w.length>2 && !IMP_STOP.has(w)); if(!dt.length) continue;
-    const hit = dt.filter(w=>tok.some(x=>x===w || (x.length>4 && w.length>4 && x.slice(0,5)===w.slice(0,5)))).length;
+    const hit = dt.filter(w=>tok.some(x=>x===w || (x.length>5 && w.length>5 && x.slice(0,6)===w.slice(0,6)))).length;
     const sc = hit/dt.length; if(sc>nota){ nota=sc; melhor=d.id; }
   }
   return nota>=0.6 ? melhor : "";
@@ -168,6 +168,86 @@ function planilhaFatBruto(p){
   const per = periodoDe(p.topo), fil = (String(p.topo||"").match(/Filtro\(s\)\s*:\s*\[?([^\]|]*)/i)||[])[1];
   return {nome:p.nome, ...r, periodo:per, filtro:(fil||"").trim(),
     info: r.vendas+" vendas lidas"+(per ? " · "+per.ini.split("-").reverse().join("/")+" a "+per.fim.split("-").reverse().join("/") : "")+(fil ? " · "+fil.trim() : "")+" · "+r.info};
+}
+// Extrato bancário em PDF (Banco do Brasil e outros no mesmo formato de linha):
+//   "03/11/2026 0000 13105 144 Pix - Enviado 110.301 1.000,00 D [saldo]" + linha de complemento ("31/10 18:28 FAVORECIDO").
+// Cada lançamento vira uma linha: Data · Descrição (histórico · favorecido) · Documento · Valor (+ crédito, − débito).
+// Tudo é lido no navegador; nada do PDF vai para o servidor.
+const EXT_CAB = ["Data","Descrição","Documento","Valor","Histórico","Favorecido / complemento"];
+function extratoDeItens(itens){
+  // Agrupa os textos em linhas (mesma página e altura) e lê de cima para baixo.
+  const linhas = [];
+  itens.forEach(i=>{ const l = linhas.find(l=>l.p===i.p && Math.abs(l.y-i.y)<=1.5); if(l) l.t.push(i); else linhas.push({p:i.p, y:i.y, t:[i]}); });
+  linhas.sort((a,b)=>a.p-b.p || b.y-a.y).forEach(l=>{ l.t.sort((a,b)=>a.x-b.x); l.txt = l.t.map(i=>i.s).join(" ").replace(/\s+/g," ").trim(); l.x0 = l.t[0].x; });
+  const RX = /^(\d{2}\/\d{2}\/\d{4})\s+(.*?)\s*(-?\s?[\d.]+,\d{2})\s*(\(?[CD+-]\)?)?(?:\s+-?[\d.]+,\d{2}\s*[CD+-]?)?$/i;
+  const FIM = /^(dt\.?\s|data\b|lan[cç]amentos|saldo\b|s a l d o|transa[cç][aã]o efetuada|servi[cç]o de atendimento|ouvidoria|para deficientes|-{5,}|total\b|cliente\s*-|ag[eê]ncia\b|conta corrente|per[ií]odo)/i;
+  const out = []; let atual = null, xData = null, periodoTxt = "";
+  linhas.forEach(l=>{
+    const mp = l.txt.match(/Per[ií]odo do extrato\s*(\d{1,2})\s*\/\s*(\d{4})/i); if(mp) periodoTxt = mp[2]+"-"+String(mp[1]).padStart(2,"0");
+    const m = l.txt.match(RX);
+    if(m){
+      let meio = m[2].replace(/\b\d{2}\/\d{2}(\/\d{2,4})?\b/g," ").trim();
+      const tok = meio.split(/\s+/);
+      while(tok.length && /^[\d.\/-]+$/.test(tok[0])) tok.shift();            // agência, lote, código
+      let doc = "";
+      if(tok.length>1 && /^[\d.\/-]{3,}$/.test(tok[tok.length-1])) doc = tok.pop(); // documento
+      const hist = tok.join(" ").trim();
+      if(!hist || /^(saldo|s a l d o)\b/i.test(hist) || /^saldo/.test(normTxt(hist)) || normTxt(hist)==="s a l d o"){ atual = null; return; }
+      let v = numBR(m[3].replace(/\s/g,""));
+      const dc = (m[4]||"").replace(/[()]/g,"").toUpperCase();
+      if(dc==="D" || dc==="-") v = -Math.abs(v); else if(dc==="C" || dc==="+") v = Math.abs(v);
+      if(!isFinite(v) || !v){ atual = null; return; }
+      xData = l.x0;
+      atual = {data:m[1], hist, doc, valor:Math.round(v*100)/100, comp:""};
+      out.push(atual);
+      return;
+    }
+    // Complemento: a primeira linha sem data logo abaixo do lançamento, recuada em relação à data.
+    if(atual && !atual.comp && !FIM.test(l.txt) && (xData==null || l.x0>xData+20)){
+      atual.comp = l.txt.replace(/\b\d{2}\/\d{2}(\/\d{2,4})?\b/g," ").replace(/\b\d{2}:\d{2}(:\d{2})?\b/g," ").replace(/\b\d{8,}\b/g," ").replace(/\s+/g," ").replace(/^[\s\-–·]+|[\s\-–·]+$/g,"").trim();
+      if(!normTxt(atual.comp) || normTxt(atual.hist).includes(normTxt(atual.comp))) atual.comp = "";
+    }
+  });
+  return {linhas: out.map(t=>[t.data, t.hist + (t.comp ? " · " + t.comp : ""), t.doc, t.valor, t.hist, t.comp]), periodoTxt};
+}
+async function pdfExtrato(file){
+  const pdfjs = await carregarPdfjs();
+  const doc = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const itens = [];
+  for(let p=1; p<=doc.numPages; p++){
+    const tc = await (await doc.getPage(p)).getTextContent();
+    tc.items.forEach(i=>{ if(i.str && i.str.trim()) itens.push({s:i.str.trim(), x:i.transform[4], y:i.transform[5], p}); });
+  }
+  const r = extratoDeItens(itens);
+  if(r.linhas.length<2) return null;
+  // Competência: o período impresso no extrato ou o mês das datas, se forem todas do mesmo mês.
+  const meses = [...new Set(r.linhas.map(l=>l[0].slice(6,10)+"-"+l[0].slice(3,5)))];
+  const comp = r.periodoTxt || (meses.length===1 ? meses[0] : "");
+  const ent = r.linhas.filter(l=>l[3]>0).reduce((t,l)=>t+l[3],0), sai = r.linhas.filter(l=>l[3]<0).reduce((t,l)=>t-l[3],0);
+  return {nome:file.name, cab:EXT_CAB.slice(), linhas:r.linhas, colDesc:1, colValor:3, extratoPdf:true,
+    periodo: comp ? {ini:comp+"-01", fim:comp+"-28"} : null,
+    info: r.linhas.length+" lançamentos lidos em "+doc.numPages+(doc.numPages>1?" páginas":" página")+" · entradas "+formatMoeda(ent)+" · saídas "+formatMoeda(sai)};
+}
+// Impressão digital de cada lançamento do extrato (SHA-256 abreviado): só ela vai ao servidor, para impedir
+// que o mesmo lançamento entre duas vezes no DRE. Lançamentos idênticos no mesmo arquivo recebem um contador.
+async function digitaisExtrato(linhas){
+  const vistos = {}, out = [];
+  const enc = new TextEncoder();
+  for(const r of linhas){
+    const base = r.map(c=>typeof c==="number" ? c.toFixed(2) : normTxt(c)).join("|");
+    vistos[base] = (vistos[base]||0) + 1;
+    let fp;
+    try{
+      const h = await crypto.subtle.digest("SHA-256", enc.encode(base+"#"+vistos[base]));
+      fp = Array.from(new Uint8Array(h)).slice(0,12).map(b=>b.toString(16).padStart(2,"0")).join("");
+    }catch(e){ // sem crypto.subtle (página sem https): hash simples
+      let a = 5381, b = 52711; const t = base+"#"+vistos[base];
+      for(let i=0;i<t.length;i++){ const c = t.charCodeAt(i); a = (a*33) ^ c; b = (b*31) ^ c; }
+      fp = "x"+(a>>>0).toString(16).padStart(8,"0")+(b>>>0).toString(16).padStart(8,"0");
+    }
+    out.push(fp);
+  }
+  return out;
 }
 function lerRelatorioDre(file){
   if(!/\.pdf$/i.test(file.name)) return lerPlanilha(file).then(p=>planilhaFatBruto(p) || p);
