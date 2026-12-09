@@ -7,6 +7,7 @@
 <script src="js/constantes.js"></script>
 <script src="js/util.js"></script>
 <script src="js/conferencia-fatura.js"></script>
+<script src="js/boleto.js"></script>
 <script src="js/conferencia-cartao.js"></script>
 <script src="js/fluxo-caixa.js"></script>
 <script src="js/importacao.js"></script>
@@ -540,14 +541,26 @@
             <div style="display:grid;grid-template-columns:minmax(0,1.3fr) 130px minmax(0,1.4fr);gap:12px;padding:8px 22px;background:#F8FAFC;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.04em;">
               <div>Item do relatório</div><div style="text-align:right;">Valor</div><div>Linha do DRE</div>
             </div>
+            <sc-if value="{{ b.temSinal }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:7px 22px;font-size:12px;color:#475569;background:#FBFCFE;border-bottom:1px solid #EEF1F6;font-variant-numeric:tabular-nums;">{{ b.sinalTxt }} · entrada (+) vai como receita; saída (−) como despesa</div>
+            </sc-if>
+            <datalist id="{{ b.dlId }}">
+              <sc-for list="{{ b.opcoes }}" as="o" hint-placeholder-count="3"><option value="{{ o.label }}"></option></sc-for>
+            </datalist>
             <sc-for list="{{ b.grupos }}" as="g" hint-placeholder-count="4">
+              <sc-if value="{{ g.ehCab }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 22px 7px;border-top:1px solid #E3E8F3;background:#F8FAFC;">
+                  <div style="font-size:12px;font-weight:800;color:{{ g.cor }};text-transform:uppercase;letter-spacing:.05em;">{{ g.titulo }}</div>
+                  <div style="font-size:12.5px;font-weight:800;color:{{ g.cor }};font-variant-numeric:tabular-nums;">{{ g.valorTxt }}</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ g.ehItem }}" hint-placeholder-val="{{ true }}">
               <div style="display:grid;grid-template-columns:minmax(0,1.3fr) 130px minmax(0,1.4fr);gap:12px;padding:7px 22px;border-top:1px solid #F1F4F9;align-items:center;font-size:13px;">
                 <div style="min-width:0;"><div style="overflow-wrap:anywhere;">{{ g.desc }}</div><div style="font-size:11.5px;color:#94A3B8;">{{ g.n }}</div></div>
-                <div style="text-align:right;font-variant-numeric:tabular-nums;font-weight:600;">{{ g.valorTxt }}</div>
-                <sc-raw-select value="{{ g.valor }}" sc-camel-on-change="{{ g.onChange }}" style="border:1px solid {{ g.bordaSel }};color:{{ g.corSel }};border-radius:8px;padding:7px 8px;font-size:12.5px;background:#fff;width:100%;min-width:0;">
-                  <sc-for list="{{ g.opcoes }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
-                </sc-raw-select>
+                <div style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:{{ g.valorCor }};white-space:nowrap;">{{ g.valorTxt }}</div>
+                <input type="text" list="{{ g.dlId }}" value="{{ g.texto }}" sc-camel-on-change="{{ g.onBusca }}" sc-camel-on-blur="{{ g.onBuscaFim }}" sc-camel-on-focus="{{ g.onBuscaFoco }}" placeholder="Digite para buscar a linha do DRE…" autocomplete="off" aria-label="Linha do DRE para {{ g.desc }}" style="border:1px solid {{ g.bordaSel }};color:{{ g.corSel }};border-radius:8px;padding:7px 8px;font-size:12.5px;background:#fff;width:100%;min-width:0;box-sizing:border-box;">
               </div>
+              </sc-if>
             </sc-for>
           </div>
         </sc-for>
@@ -1706,6 +1719,13 @@
                 <input type="text" sc-camel-input-mode="numeric" value="{{ naValor }}" sc-camel-on-change="{{ onNaValor }}" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;background:#fff;text-align:right;">
               </div>
               <button sc-camel-on-click="{{ onAddAdm }}" style="background:#1D4ED8;border:none;color:#fff;padding:9px 16px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">Adicionar</button>
+              <div style="grid-column:1 / -1;display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;">
+                <label style="display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #BFD0FB;color:#1D4ED8;padding:8px 14px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;">{{ naBoletoLabel }}<input type="file" accept=".pdf,application/pdf" sc-camel-on-change="{{ onImportarBoleto }}" style="display:none;"></label>
+                <div style="flex:1 1 320px;min-width:0;"><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Código de barras (linha digitável) · opcional</div>
+                  <input type="text" sc-camel-input-mode="numeric" value="{{ naCodigo }}" sc-camel-on-change="{{ onNaCodigo }}" sc-camel-on-blur="{{ onNaCodigoBlur }}" sc-camel-on-paste="{{ onNaCodigoPaste }}" placeholder="Cole aqui o código do boleto, ou importe o PDF" autocomplete="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;background:#fff;font-family:ui-monospace,Menlo,Consolas,monospace;">
+                </div>
+                <div style="font-size:11.5px;color:#8A94A6;flex:1 1 240px;min-width:0;text-wrap:pretty;">O boleto é lido só neste navegador e não fica guardado. Fica salvo apenas o código, para copiar e pagar depois sem imprimir.</div>
+              </div>
             </div>
             <sc-if value="{{ admErro }}" hint-placeholder-val="{{ false }}">
               <div style="font-size:12.5px;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-bottom:12px;">{{ admErro }}</div>
@@ -1752,6 +1772,9 @@
                 <input type="checkbox" checked="{{ a.pago }}" sc-camel-on-change="{{ a.onToggle }}" disabled="{{ isReadOnly }}" title="Marcar como paga" style="width:18px;height:18px;margin:0;accent-color:#0F766E;cursor:pointer;">
                 <div style="min-width:0;">
                   <div style="font-size:13px;font-weight:600;color:{{ a.nomeColor }};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ a.nome }}</div>
+                  <sc-if value="{{ a.temCodigo }}" hint-placeholder-val="{{ false }}">
+                    <button sc-camel-on-click="{{ a.onCopiarCodigo }}" title="{{ a.codigoTxt }}" style="margin:2px 0;display:inline-flex;align-items:center;gap:4px;background:#F5F8FF;border:1px solid #BFD0FB;color:#1D4ED8;padding:1px 8px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Copiar código de barras</button>
+                  </sc-if>
                   <sc-if value="{{ a.noDre }}" hint-placeholder-val="{{ true }}">
                     <div title="Lançada no DRE da loja" style="font-size:11px;font-weight:600;color:#027A48;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">✓ {{ a.dreTxt }}</div>
                   </sc-if>
@@ -2467,7 +2490,7 @@ class Component extends DCLogic {
     faturaFiltro: "todas", faturaComp: compAtualISO(), newTipoFatura: "",
     faturaSub: "lancamentos", responsaveis: [], newResp: "", respPendentes: [], respAviso: "", bancos: [], newBanco: "", bancoAviso: "", recPend: {}, recAviso: "", recFaltaBanco: null,
     adm: [], admTipos: ADM_TIPOS_PADRAO.slice(), admComp: compAtualISO(), admFiltro: "todas", admLoja: "", admErro: "", admMsg: "", newAdmTipo: "",
-    naNome: "", naTipo: ADM_TIPOS_PADRAO[0], naLoja: "", naVenc: "", naValorRaw: 0,
+    naNome: "", naTipo: ADM_TIPOS_PADRAO[0], naLoja: "", naVenc: "", naValorRaw: 0, naCodigo: "", naLendo: false,
     cartoes: [], cartaoChecks: [], cartaoComp: compAtualISO(), cartaoFiltro: "todos", cartaoSync: "",
     ncNome: "", ncDia: "10", ncValorRaw: 0,
     nfDesc: "", nfTipo: FATURA_TIPOS_PADRAO[0], nfComp: "", nfVenc: "", nfValorRaw: 0, nfMov: "pagar", nfResp: "",
@@ -2480,7 +2503,7 @@ class Component extends DCLogic {
     fdEmp: "azul", fdComp: MODO_PREVIA ? FD_DEMO_COMP.azul : compAtualISO(), fdDados: {}, fdDraft: {}, fdMsg: "", fdErro: "", fdHover: -1, comDiaHover: -1,
     hdChamados: [], hdAtendentes: [], hdFiltro: "abertos", hdSel: null, hdFormOpen: false, hdNovo: hdNovoVazio(), hdErro: "", hdErroDet: "", hdResposta: "", hdInterno: false,
     comVendas: [], comLotes: [], comCarregado: false, comSub: "painel", comComissoes: {}, comMetrica: "liquido", cmComp: compAtualISO(), cmDados: null, cmCompCarregada: "", cmCarregando: false, cmSujo: false, cmSalvando: false, cmMsg: "", cmMsgErro: false, cmInfo: "", comAno: "", comMes: "", comLoja: "", comVendedor: "", comArq: null, comErroImp: "", comImpMsg: "", comEnviando: false, comErro: "",
-    impArq: {}, impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
+    impArq: {}, impBusca: {}, impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
     rhColab: [], rhAus: [], rhSub: "painel", rhBusca: "", rhLoja: "", rhDesligados: false, rhForm: rhFormVazio(), rhFormOpen: false, rhAusFormOpen: false, ausForm: ausFormVazio(), rhErro: "",
   };
 
@@ -3149,6 +3172,35 @@ class Component extends DCLogic {
       .then(()=>{ this.carregarAdm(); this.admDreDepois(); })
       .catch((e)=>this.setState({admErro: "Alteração não salva no servidor" + (e && e.message ? " (" + e.message + ")" : "") + ".", admMsg:""}));
   }
+  // ----- Boleto: lê o PDF no navegador, preenche o formulário e guarda só a linha digitável -----
+  admImportarBoleto(e){
+    const f = e.target.files && e.target.files[0]; e.target.value = "";
+    if(!f) return;
+    this.setState({naLendo:true, admErro:"", admMsg:"Lendo o boleto " + f.name + "…"});
+    lerBoletoPdf(f).then(r=>this.admAplicarBoleto(r, f.name)).catch(err=>this.setState({naLendo:false, admMsg:"", admErro: (err && err.message) || "Não foi possível ler o boleto."}));
+  }
+  admAplicarBoleto(r, origem){
+    const s = this.state;
+    const nome = (s.naNome||"").trim() || r.beneficiario || ("Boleto " + r.banco);
+    const tipo = bolTipoSugerido((r.beneficiario||"") + " " + (r.banco||""), s.admTipos) || s.naTipo;
+    const venc = r.vencimento || s.naVenc, valor = r.valor || s.naValorRaw;
+    const falta = [!venc && "vencimento", !valor && "valor"].filter(Boolean);
+    this.setState({naLendo:false, naNome:nome, naTipo:tipo, naVenc:venc, naValorRaw:valor, naCodigo:bolFormatar(r.linha), admErro:"",
+      admMsg: "Boleto lido" + (origem ? " (" + origem + ")" : "") + ": " + (r.banco||"") + (r.valor ? " · " + formatMoeda(r.valor) : "") + (r.vencimento ? " · vence " + r.vencimento.split("-").reverse().join("/") : "")
+        + ". Confira os campos e clique em Adicionar." + (falta.length ? " Preencha o " + falta.join(" e o ") + ", que não vêm no código." : "") + (origem ? " O PDF não foi guardado." : "")});
+  }
+  admCodigoDigitado(txt){
+    const d = bolDigitos(txt);
+    if(!d){ this.setState({naCodigo:""}); return; }
+    const r = bolAnalisar(d);
+    if(!r){ this.setState({naCodigo:txt, admErro: d.length>=44 ? "O código de barras não confere. Verifique os números (47 dígitos no boleto bancário, 48 em contas de consumo)." : ""}); return; }
+    this.admAplicarBoleto(r, "");
+  }
+  admCopiarCodigo(a){
+    const txt = bolDigitos(a.codigo);
+    const ok = ()=>this.setState({admErro:"", admMsg:"Código de barras de \"" + a.nome + "\" copiado. Cole no aplicativo do banco para pagar."});
+    try{ navigator.clipboard.writeText(txt).then(ok, ()=>this.fcCopiarFallback(txt, ok)); }catch(e){ this.fcCopiarFallback(txt, ok); }
+  }
   // ----- Faturas administrativas -----
   persistAdm(itens, tipos){
     localStorage.setItem(LS_ADM, JSON.stringify({itens: itens || this.state.adm, tipos: tipos || this.state.admTipos}));
@@ -3168,20 +3220,22 @@ class Component extends DCLogic {
     if(!nome){ this.setState({admErro: "Informe o nome da fatura."}); return; }
     if(!s.naVenc){ this.setState({admErro: "Informe a data de vencimento."}); return; }
     const loja = s.naLoja || ((s.units.find(u=>u.ativo!==false)||s.units[0]||{}).name || "");
+    const cod = bolDigitos(s.naCodigo);
+    if(cod && !bolAnalisar(cod)){ this.setState({admErro: "O código de barras não confere. Verifique os números (47 dígitos no boleto bancário, 48 em contas de consumo)."}); return; }
     const nova = {id: "l" + Date.now(), nome, tipo: s.naTipo || s.admTipos[0] || "", loja, venc: s.naVenc,
-      valor: s.naValorRaw || 0, pago: false, por: null, dre: null};
+      valor: s.naValorRaw || 0, pago: false, por: null, dre: null, codigo: cod || ""};
     // Toda conta lançada aqui vai para o DRE da loja, com confirmação.
     const alvo = this.admDreAlvo(nova);
     if(alvo.erro){ this.setState({admErro: "Não dá para lançar no DRE: " + alvo.erro + "."}); return; }
     if(!window.confirm("Lançar a conta \"" + nome + "\" e enviar para o DRE?\n\n" + this.admDreTexto(alvo))) return;
     nova.dre = {codigo:alvo.codigo, loja:alvo.loja, ano:alvo.ano, mes:alvo.mes, valor:alvo.valor};
     const adm = [...s.adm, nova];
-    this.setState({adm, naNome: "", naVenc: "", naValorRaw: 0, admErro: "", admComp: s.admComp ? s.naVenc.slice(0,7) : "",
+    this.setState({adm, naNome: "", naVenc: "", naValorRaw: 0, naCodigo: "", admErro: "", admComp: s.admComp ? s.naVenc.slice(0,7) : "",
       admMsg: "Conta lançada e enviada ao DRE: " + alvo.loja + " · " + alvo.rotulo + " · " + alvo.comp + " · " + formatMoeda(alvo.valor) + "."});
     this.persistAdm(adm);
     this.logAudit("Lançou fatura administrativa", nome + " · " + loja + " · " + formatMoeda(nova.valor) + " · DRE " + alvo.rotulo + " " + alvo.comp);
     if(!API_BASE_URL){ this.admDreLocal(nova.dre, +1); return; }
-    apiFetch("/api/faturas-adm", {method:"POST", body: JSON.stringify({nome, tipo: nova.tipo, loja, venc: nova.venc, valor: nova.valor, dre: alvo.codigo})})
+    apiFetch("/api/faturas-adm", {method:"POST", body: JSON.stringify({nome, tipo: nova.tipo, loja, venc: nova.venc, valor: nova.valor, dre: alvo.codigo, codigo: nova.codigo})})
       .then(()=>{ this.carregarAdm(); this.admDreDepois(); })
       .catch((e)=>this.setState({admMsg:"", admErro: "A fatura não chegou ao servidor" + (e && e.message ? " (" + e.message + ")" : "") + ". Ela ficou só neste navegador e não entrou no DRE."}));
   }
@@ -4186,6 +4240,14 @@ class Component extends DCLogic {
       let colValor = acharColuna(p.cab, ["valor liquido","valor pago","valor total","valor","total","montante","saldo","liquido","vlr"], new Set([colDesc]));
       if(colValor<0) colValor = p.cab.findIndex((_,i)=>i!==colDesc && p.linhas.filter(r=>typeof r[i]==="number").length>=p.linhas.length/2);
       const patch = {};
+      // Extrato: colunas separadas de crédito/débito ou coluna D/C dão o sinal (entrada +, saída −).
+      const extra = {};
+      if((IMP_TIPOS.find(x=>x.id===tipo)||{}).extrato){
+        extra.colCred = acharColuna(p.cab, ["credito","creditos","entrada","entradas"], new Set([colDesc]));
+        extra.colDeb = acharColuna(p.cab, ["debito","debitos","saida","saidas"], new Set([colDesc]));
+        extra.colDC = acharColuna(p.cab, ["d c","c d","dc","natureza","tipo de lancamento","tipo lancamento","sinal"], new Set([colDesc]));
+        if(extra.colCred>=0 && extra.colDeb>=0) colValor = extra.colCred;
+      }
       // Relatório de faturamento reconhecido: a competência do DRE acompanha o período do relatório.
       if(p.automatico && p.periodo && p.periodo.ini.slice(0,7)===p.periodo.fim.slice(0,7)){
         const ano = +p.periodo.ini.slice(0,4), mes = +p.periodo.ini.slice(5,7)-1;
@@ -4202,7 +4264,7 @@ class Component extends DCLogic {
         this.setState(st=>({...patch, impArq:{...st.impArq, folha:{...p, colColab, colDesc: larga ? -1 : cd, colValor: Math.max(0, cv<0 ? colValor : cv)}}}));
         return;
       }
-      this.setState(st=>({...patch, impArq:{...st.impArq, [tipo]:{...p, colDesc:Math.max(0,colDesc), colValor:Math.max(0,colValor)}}}));
+      this.setState(st=>({...patch, impArq:{...st.impArq, [tipo]:{...p, ...extra, colDesc:Math.max(0,colDesc), colValor:Math.max(0,colValor)}}}));
     }).catch(err=>this.setState({impErro:err.message}));
   }
   impCols(tipo, campo, v){ this.setState(st=>({impArq:{...st.impArq, [tipo]:{...st.impArq[tipo], [campo]:Number(v)}}})); }
@@ -4214,14 +4276,27 @@ class Component extends DCLogic {
     const ck = a.colDesc+"|"+a.colValor;
     if(a._gk===ck) return a._grupos;
     const m = new Map();
+    const duasCols = t.extrato && a.colCred>=0 && a.colDeb>=0, temDC = t.extrato && a.colDC>=0;
+    // Extrato sem sinal nenhum (sem negativos, sem D/C, sem crédito/débito): é relatório de contas pagas, tudo saída.
+    const semSinal = t.extrato && !duasCols && !temDC && !a.linhas.some(r=>numBR(r[a.colValor])<0);
     for(const row of a.linhas){
       const desc = String(row[a.colDesc]==null?"":row[a.colDesc]).trim(); if(!desc) continue;
-      const chave = normTxt(desc); if(!chave || /^(sub ?)?total\b/.test(chave)) continue;
-      let v = numBR(row[a.colValor]); if(!isFinite(v) || v===0) continue;
-      if(!t.assinado) v = Math.abs(v);
+      const chave = normTxt(desc); if(!chave || /^(sub ?)?total\b|^saldo\b/.test(chave)) continue;
+      let v;
+      if(duasCols){ const c = numBR(row[a.colCred]), d = numBR(row[a.colDeb]); v = (isFinite(c) ? Math.abs(c) : 0) - (isFinite(d) ? Math.abs(d) : 0); }
+      else {
+        v = numBR(row[a.colValor]);
+        if(temDC && isFinite(v)){ const dc = normTxt(row[a.colDC]); if(/^d|deb|saida/.test(dc)) v = -Math.abs(v); else if(/^c|cred|entrada/.test(dc)) v = Math.abs(v); }
+        if(semSinal && isFinite(v)) v = -Math.abs(v);
+      }
+      if(!isFinite(v) || v===0) continue;
+      if(!t.assinado && !t.extrato) v = Math.abs(v);
       const g = m.get(chave) || {desc, chave, valor:0, n:0}; g.valor += v; g.n++; m.set(chave, g);
     }
-    a._gk = ck; a._grupos = Array.from(m.values()).map(g=>({...g, valor:Math.round(g.valor*100)/100})).sort((x,y)=>a.automatico ? 0 : Math.abs(y.valor)-Math.abs(x.valor));
+    const alfa = (x,y)=>x.desc.localeCompare(y.desc, "pt-BR", {sensitivity:"base", numeric:true});
+    // Extrato: primeiro as entradas, depois as saídas, cada bloco em ordem alfabética.
+    a._gk = ck; a._grupos = Array.from(m.values()).map(g=>({...g, valor:Math.round(g.valor*100)/100}))
+      .sort((x,y)=>t.extrato ? ((x.valor>0 ? 0 : 1) - (y.valor>0 ? 0 : 1)) || alfa(x,y) : a.automatico ? 0 : Math.abs(y.valor)-Math.abs(x.valor));
     return a._grupos;
   }
   // Folha de pagamento por colaborador: itens (evento ou coluna) com o valor de cada colaborador.
@@ -4297,19 +4372,37 @@ class Component extends DCLogic {
       const folha = t.id==="folha" ? this.impFolha(a) : null;
       const porColab = !!(folha && folha.colabs.length);
       const grupos = folha ? folha.itens : this.impGrupos(t, a);
-      const cand = linhasDre.filter(d=>t.cats.includes(d.cat));
-      const opcoes = [{value:"",label:"— Escolher linha do DRE —"},{value:"__ign",label:"Ignorar este item"}].concat(cand.map(d=>({value:d.id, label:catLabel[d.cat]+" · "+d.label})));
-      let pend = 0, total = 0; const linhaDe = {};
+      const cand = linhasDre.filter(d=>t.cats.includes(d.cat)); // só para a sugestão automática
+      // Todas as linhas do DRE da operação, em ordem alfabética, para escolher digitando (lista com busca).
+      const rotulo = d=>d.label + " — " + catLabel[d.cat];
+      const todas = linhasDre.slice().sort((x,y)=>x.label.localeCompare(y.label, "pt-BR", {sensitivity:"base"}));
+      const opcoes = [{value:"__ign", label:"Ignorar este item"}].concat(todas.map(d=>({value:d.id, label:rotulo(d)})));
+      const porRotulo = new Map(opcoes.map(o=>[normTxt(o.label), o.value]));
+      const rotuloDe = id=>{ const o = opcoes.find(x=>x.value===id); return o ? o.label : ""; };
+      const dlId = "imp-dre-" + t.id;
+      let pend = 0, total = 0, entradas = 0, saidas = 0; const linhaDe = {};
       const gs = grupos.map(g=>{
         const k = t.id+"|"+g.chave;
         let v = s.impMap[k]; if(v===undefined) v = (a.sugestao && a.sugestao[g.chave]) || (t.id==="folha" && sugerirFolha(g.desc)) || sugerirLinha(g.desc, cand);
-        if(v && v!=="__ign" && !cand.some(d=>d.id===v)) v = "";
+        if(v && v!=="__ign" && !todas.some(d=>d.id===v)) v = "";
         if(!v) pend++;
         linhaDe[g.chave] = v;
-        if(v && v!=="__ign" && !porColab) somar(s.opIndex, v, g.valor);
-        total += g.valor;
-        return {desc:g.desc, n:g.n>1 ? g.n+" lançamentos somados" : "", valorTxt:formatMoeda(g.valor), valor:v||"", opcoes,
-          onChange:(e)=>this.impEscolher(k, e.target.value), corSel: !v ? "#B42318" : v==="__ign" ? "#94A3B8" : "#111827", bordaSel: v ? "#D8DFEE" : "#FDA29B"};
+        // Extrato: entrada (+) soma em receita/faturamento; saída (−) soma como despesa. Entrada numa linha de despesa
+        // (estorno, devolução) diminui a despesa.
+        if(v && v!=="__ign" && !porColab){ const d = DETAIL_ROWS.find(x=>x.id===v); const ehReceita = d && (d.cat==="faturamento" || d.cat==="receita");
+          somar(s.opIndex, v, t.extrato ? (ehReceita ? g.valor : -g.valor) : g.valor); }
+        total += g.valor; if(g.valor>0) entradas += g.valor; else saidas += -g.valor;
+        const bk = t.id+"|busca|"+g.chave, busca = (s.impBusca||{})[bk];
+        const sinal = t.extrato ? (g.valor>0 ? "+ " : "− ") : "";
+        return {ehItem:true, ehCab:false, desc:g.desc, n:g.n>1 ? g.n+" lançamentos somados" : "", valorTxt: sinal + formatMoeda(Math.abs(g.valor)) .replace(/^-/, ""),
+          valorCor: t.extrato ? (g.valor>0 ? "#047857" : "#B42318") : "#111827", dlId,
+          texto: busca!=null ? busca : rotuloDe(v),
+          onBusca:(e)=>{ const txt = e.target.value, id = porRotulo.get(normTxt(txt));
+            if(id){ this.impEscolher(k, id); this.setState(st=>{ const b = {...(st.impBusca||{})}; delete b[bk]; return {impBusca:b}; }); }
+            else this.setState(st=>({impBusca:{...(st.impBusca||{}), [bk]:txt}})); },
+          onBuscaFim:()=>this.setState(st=>{ const b = {...(st.impBusca||{})}; delete b[bk]; return {impBusca:b}; }),
+          onBuscaFoco:(e)=>{ try{ e.target.select(); }catch(err){} },
+          corSel: !v ? "#B42318" : v==="__ign" ? "#94A3B8" : "#111827", bordaSel: v ? "#D8DFEE" : "#FDA29B"};
       });
       if(porColab){
         colabsOut = folha.colabs.map(c=>{
@@ -4326,7 +4419,15 @@ class Component extends DCLogic {
         });
       }
       pendTotal += pend;
-      blocos.push({label:t.label+" · "+a.nome, pendTxt: !grupos.length ? "Nenhum valor encontrado nas colunas escolhidas" : pend ? pend+" item(ns) sem linha do DRE" : "Todos os itens classificados", pendCor: pend||!grupos.length ? "#B42318" : "#047857", grupos:gs});
+      // Extrato: cabeçalho "Entradas" antes do primeiro positivo e "Saídas" antes do primeiro negativo.
+      if(t.extrato){
+        const cab = (titulo, valor, cor)=>({ehItem:false, ehCab:true, titulo, valorTxt:valor, cor});
+        const iSai = grupos.findIndex(g=>!(g.valor>0));
+        if(iSai>=0) gs.splice(iSai, 0, cab("Saídas", "− " + formatMoeda(saidas), "#B42318"));
+        if(grupos.length && grupos[0].valor>0) gs.unshift(cab("Entradas", "+ " + formatMoeda(entradas), "#047857"));
+      }
+      blocos.push({label:t.label+" · "+a.nome, dlId, opcoes, temSinal: !!t.extrato,
+        sinalTxt: t.extrato ? "Entradas + " + formatMoeda(entradas) + " · Saídas − " + formatMoeda(saidas) : "", pendTxt: !grupos.length ? "Nenhum valor encontrado nas colunas escolhidas" : pend ? pend+" item(ns) sem linha do DRE" : "Todos os itens classificados", pendCor: pend||!grupos.length ? "#B42318" : "#047857", grupos:gs});
       const colOps = a.cab.map((c,i)=>({value:String(i), label:c}));
       return {...base, nome:a.nome, info: a.info || (porColab ? folha.colabs.length+" colaboradores · " : "")+grupos.length+" itens · "+formatMoeda(total), colManual: !a.automatico, reconhecido: !!a.automatico,
         colDesc:String(a.colDesc), colValor:String(a.colValor),
@@ -5823,6 +5924,7 @@ class Component extends DCLogic {
         onLoja: (e)=>this.patchAdm(a.id, {loja: e.target.value}),
         onVenc: (e)=>this.patchAdm(a.id, {venc: e.target.value}),
         onRemove: ()=>this.removeAdm(a.id),
+        temCodigo: !!a.codigo, codigoTxt: a.codigo ? bolFormatar(a.codigo) : "", onCopiarCodigo: ()=>this.admCopiarCodigo(a),
         noDre: !!a.dre, semDre: !a.dre,
         dreTxt: a.dre ? "No DRE · " + (DETAIL_ROWS.find(x=>x.id===a.dre.codigo)||{label:a.dre.codigo}).label + " · " + String(a.dre.mes).padStart(2,"0") + "/" + String(a.dre.ano).slice(2) : "",
         onLancarDre: ()=>this.admLancarNoDre(a.id),
@@ -5970,6 +6072,9 @@ class Component extends DCLogic {
       naTipo: s.naTipo, onNaTipo: (e)=>this.setState({naTipo: e.target.value}),
       naLoja: s.naLoja || (lojaNomes[0] || ""), onNaLoja: (e)=>this.setState({naLoja: e.target.value}),
       naVenc: s.naVenc, onNaVenc: (e)=>this.setState({naVenc: e.target.value}),
+      naCodigo: s.naCodigo || "", onNaCodigo: (e)=>this.setState({naCodigo: e.target.value}), onNaCodigoBlur: (e)=>this.admCodigoDigitado(e.target.value),
+      onNaCodigoPaste: (e)=>{ const t = e.clipboardData ? e.clipboardData.getData("text/plain") : ""; if(t){ e.preventDefault(); this.admCodigoDigitado(t); } },
+      onImportarBoleto: (e)=>this.admImportarBoleto(e), naBoletoLabel: s.naLendo ? "Lendo boleto…" : "Importar boleto (PDF)",
       naValor: formatMoeda(s.naValorRaw), onNaValor: (e)=>this.setState({naValorRaw: parseMoedaInput(e.target.value)}),
       onAddAdm: ()=>this.addAdm(),
       newAdmTipo: s.newAdmTipo, onNewAdmTipo: (e)=>this.setState({newAdmTipo: e.target.value}),
