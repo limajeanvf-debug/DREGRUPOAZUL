@@ -84,12 +84,12 @@ function lerRelatorioVendas(file){
 // Lê venda a venda pela posição das colunas e resume por fornecedor:
 //   Faturamento = Total Cliente · Receita = DU/RAV + Comissão + Over · Mark-up separado.
 // Retorna null se o PDF não for esse relatório.
-const FAT_BRUTO_CAB = ["Data Venda","Fornecedor","Cod. Cliente","Venda Nº","Produto","Emissor","Promotor","Total Tarifa","Total Taxas","Total Outras Taxas","Total DU/RAV","Comissão Agência","Total Cliente","Over Agência","% Lucrat.","Markup"];
+const FAT_BRUTO_CAB = ["Data Venda","Fornecedor","Cod. Cliente","Venda Nº","Produto","Emissor","Promotor","Total Tarifa","Total Taxas","Total Outras Taxas","Total DU/RAV","Comissão Agência","Total Cliente","Over Agência","% Lucrat.","Markup","Filial"];
 const FAT_BRUTO_CONSOLID = ["sky team","flytour","latam","salinas","gol","rextur","esferatur","confianca","bwt"];
 async function pdfFaturamentoBruto(file){
   const pdfjs = await carregarPdfjs();
   const doc = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
-  const TXT = [30,63,215,247,279,312,344], NUM = [407,439,471,504,536,568,600,632,9999];
+  const TXT = [30,63,215,247,279,312,344], NUM = [407,439,471,504,536,568,600,632,664,9999]; // a última é a Filial (relatório novo)
   const vendas = []; let periodo = "";
   for(let p=1; p<=doc.numPages; p++){
     const pg = await doc.getPage(p), esc = pg.view[2]/842.25;
@@ -117,6 +117,9 @@ async function pdfFaturamentoBruto(file){
     })));
   }
   if(!vendas.length) return null;
+  // Relatório com a coluna Filial: separa Loja Recife e Sonho Azul.
+  if(vendas.some(v=>v[16])) return fatPorFilialDre(file.name, periodoDe(periodo), vendas.map(v=>({forn:v[1], tarifa:+v[7]||0, du:+v[10]||0, com:+v[11]||0,
+    over:+v[13]||0, markup:+v[15]||0, filial:String(v[16]||"").trim(), online: normTxt(v[6])==="online"})));
   const r = resumoFatBrutoDre(vendas.map(v=>({forn:v[1], tarifa:v[7], du:v[10], com:v[11], over:v[13], markup:v[15]})));
   return {nome:file.name, ...r, info:vendas.length+" vendas lidas"+(periodo?" · "+periodo:"")+" · "+r.info, periodo:periodoDe(periodo)};
 }
@@ -249,13 +252,81 @@ async function digitaisExtrato(linhas){
   }
   return out;
 }
+// Extrato: só tarifas e encargos do próprio banco (e a aplicação automática BB Rende Fácil) são somados num item; Pix, TED, boletos etc. ficam um a um.
+function extratoTarifa(desc){
+  const t = normTxt(desc);
+  return /^(tarifa|tar |tarif|cesta|pacote de servicos|taxa |iof|juros|encargos?|anuidade|manutencao de conta|mensalidade de conta|bb rende facil|rende facil)/.test(t);
+}
+// Folha em PDF: "Demonstrativo de Pagamento de Salário" (holerite, duas vias por página).
+// Custo de cada colaborador = vencimentos (salário, comissão, DSR, …) + FGTS do mês. Descontos (INSS, IRRF,
+// adiantamento) já estão dentro do salário bruto e não entram. CPF e PIS são ignorados.
+async function pdfHolerites(file){
+  const pdfjs = await carregarPdfjs();
+  const doc = await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
+  const linhas = [], vistos = new Set(); let periodo = null, empresa = "", nHol = 0;
+  for(let p=1; p<=doc.numPages; p++){
+    const it = (await (await doc.getPage(p)).getTextContent()).items.filter(i=>i.str && i.str.trim()).map(i=>({s:i.str.trim(), x:i.transform[4], y:i.transform[5]}));
+    if(p===1 && !it.some(i=>/Demonstrativo de Pagamento/i.test(i.s))) return null;
+    const mesma = (a,b)=>Math.abs(a.y-b.y)<=2;
+    const cabs = it.filter(i=>/^C[óo]d\.?$/.test(i.s)).sort((a,b)=>b.y-a.y);
+    cabs.forEach((cab, ci)=>{
+      const fim = cabs[ci+1] ? cabs[ci+1].y + 60 : -1;                 // a via de baixo começa ~60 pt acima do seu "Cód."
+      const via = it.filter(i=>i.y<cab.y+60 && i.y>fim);
+      const vVenc = via.find(i=>/^Vencimentos$/i.test(i.s) && mesma(i,cab)), vDesc = via.find(i=>/^Descontos$/i.test(i.s) && mesma(i,cab));
+      const corte = vVenc && vDesc ? (vVenc.x + vDesc.x)/2 + 25 : 455;
+      const linhaFunc = via.filter(i=>i.y>cab.y+6 && i.y<cab.y+22).sort((a,b)=>a.x-b.x);
+      const cod = (linhaFunc.find(i=>/^\d{4,6}$/.test(i.s))||{}).s || "";
+      const nomeIt = linhaFunc.find(i=>/[A-Za-zÀ-ÿ]{2,}/.test(i.s) && !/^(CPF|PIS)/i.test(i.s));
+      const nome = nomeIt ? nomeIt.s.replace(/\s+/g," ").trim() : "";
+      if(!nome) return;
+      const chave = cod+"|"+normTxt(nome); if(vistos.has(chave)) return; vistos.add(chave); nHol++;
+      if(!periodo){ const d = via.filter(i=>/^\d{2}\/\d{2}\/\d{4}$/.test(i.s)).map(i=>i.s); if(d.length>=2){ const iso = x=>x.split("/").reverse().join("-"); const o = d.map(iso).sort(); periodo = {ini:o[0], fim:o[o.length-1]}; } }
+      if(!empresa){ const e = via.find(i=>/LTDA|EIRELI|\bME\b|S\/?A\b/.test(i.s)); if(e) empresa = e.s; }
+      // Eventos: linhas com código de 3 dígitos na primeira coluna, entre o cabeçalho e os totais.
+      const rod = via.find(i=>/F\.?G\.?T\.?S do m[eê]s/i.test(i.s));
+      const codigos = via.filter(i=>/^\d{3}$/.test(i.s) && Math.abs(i.x-cab.x)<12 && i.y<cab.y-3 && (!rod || i.y>rod.y));
+      codigos.forEach(c=>{
+        const lin = via.filter(i=>mesma(i,c) && i!==c);
+        const desc = lin.filter(i=>i.x < cab.x+220 && !/^[\d.,:]+$/.test(i.s)).map(i=>i.s).join(" ").trim();
+        const venc = lin.filter(i=>/^[\d.]+,\d{2}$/.test(i.s) && i.x>=cab.x+300 && i.x<corte);
+        if(desc && venc.length) linhas.push([nome, desc, numBR(venc[venc.length-1].s), "Vencimento"]);
+      });
+      // FGTS do mês: valor logo abaixo do rótulo, na mesma coluna.
+      if(rod){
+        const cand = via.filter(i=>/^[\d.]+,\d{2}$/.test(i.s) && i.y<rod.y-3 && i.y>rod.y-20).sort((a,b)=>Math.abs(a.x-rod.x-10)-Math.abs(b.x-rod.x-10))[0];
+        if(cand && numBR(cand.s)) linhas.push([nome, "FGTS do mês", numBR(cand.s), "Encargo"]);
+      }
+    });
+  }
+  if(!linhas.length) return null;
+  const total = linhas.reduce((t,l)=>t+l[2],0);
+  return {nome:file.name, cab:["Colaborador","Evento","Valor","Tipo"], linhas, holerite:true, periodo,
+    info: nHol+" holerites"+(empresa?" · "+empresa:"")+(periodo?" · "+periodo.ini.split("-").reverse().join("/")+" a "+periodo.fim.split("-").reverse().join("/"):"")+" · custo "+formatMoeda(total)+" (vencimentos + FGTS)"};
+}
+// Relatórios "Faturamento Líquido" ou "Faturamento Bruto" com a coluna Filial (PDF) para o DRE, separando as lojas:
+//   Filial 3 → Sonho Azul (linhas "Sonho Azul · …" da Loja Recife), exceto vendas do promotor ONLINE,
+//   que ficam na loja Azul Viagens Shopping Recife. As demais filiais ficam na loja Recife.
+function fatLiquidoDre(r){
+  return fatPorFilialDre(r.nome, r.periodo, r.linhas.map(l=>({forn:l[1], tarifa:+l[8]||0, du:+l[11]||0, com:+l[12]||0, over:+l[14]||0, markup:+l[18]||0,
+    filial:String(l[19]==null?"":l[19]).trim(), online: normTxt(l[7])==="online"})));
+}
+function fatPorFilialDre(nome, periodo, vendas){
+  const ehSonho = v=>v.filial==="3" && !v.online;
+  const rec = resumoFatBrutoDre(vendas.filter(v=>!ehSonho(v))), son = resumoFatBrutoDre(vendas.filter(ehSonho));
+  const linhas = rec.linhas.slice(), sugestao = {...rec.sugestao};
+  son.linhas.forEach(([d, v])=>{ const desc = "Sonho Azul · " + d; linhas.push([desc, v]); sugestao[normTxt(desc)] = SONHO_LINHA[son.sugestao[normTxt(d)]] || son.sugestao[normTxt(d)]; });
+  const online3 = vendas.filter(v=>v.filial==="3" && v.online).length, outras = vendas.filter(v=>v.filial && v.filial!=="1" && v.filial!=="3").length;
+  return {nome, cab:["Descrição","Valor"], linhas, sugestao, colDesc:0, colValor:1, automatico:true, porFilial:true, periodo, vendas:vendas.length,
+    info: vendas.length+" vendas lidas · Loja Recife: "+rec.vendas+(online3 ? " (inclui "+online3+" online da filial 3)" : "")+(outras ? " · "+outras+" de outra filial" : "")+" · Sonho Azul: "+son.vendas};
+}
 function lerRelatorioDre(file){
   if(!/\.pdf$/i.test(file.name)) return lerPlanilha(file).then(p=>planilhaFatBruto(p) || p);
-  return pdfFaturamentoBruto(file).catch(()=>null).then(r=>r || lerPlanilha(file));
+  return pdfFaturamentoLiquido(file).catch(()=>null).then(l=>l && l.linhas.length ? fatLiquidoDre(l)
+    : pdfFaturamentoBruto(file).catch(()=>null).then(r=>r || lerPlanilha(file)));
 }
 // Folha de pagamento: evento ou coluna da folha → linha de Pessoal do DRE.
 const FOLHA_EVENTOS = [
-  [/estagi|bolsa aux/, "pes_estag"], [/diaria/, "pes_diarias"], [/comiss/, "pes_comis"], [/\bdsr\b|descanso semanal/, "pes_dsr"],
+  [/estagi|bolsa aux/, "pes_estag"], [/diaria/, "pes_diarias"], [/comiss/, "pes_comis"], [/\bdsr\b|descanso semanal|repouso remunerado/, "pes_dsr"],
   [/13|decimo terceiro/, "pes_13"], [/ferias/, "pes_ferias"], [/inss|fgts|encargo|patronal|\brat\b|terceiros|sat\b|contribuic/, "pes_enc"],
   [/exame|\baso\b|medic/, "pes_exames"], [/bonus|premi|gratifica/, "pes_bonus"], [/refeic|alimenta|\bvr\b|\bva\b|ticket/, "pes_vr"],
   [/transporte|\bvt\b|combustiv/, "pes_vt"], [/saude|odonto|medico/, "pes_saude"], [/salario|ordenado|hora extra|horas extras|adicional|insalubr|periculos|\bsal\b/, "pes_sal"],
