@@ -484,7 +484,7 @@
         <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:18px 22px;display:flex;flex-direction:column;gap:6px;">
           <div style="font-size:15px;font-weight:700;">Importar relatórios para o DRE</div>
           <div style="font-size:13px;color:#1D4ED8;font-weight:700;">{{ impDestino }}</div>
-          <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:760px;text-wrap:pretty;">Envie os relatórios do mês em .xlsx, .xls, .csv ou PDF. O relatório de faturamento do sistema de vendas (PDF ou planilha) é reconhecido sozinho: tarifas de Azul Viagens, Azul Linhas e Consolidação, receita (DU + comissão) de cada uma e mark-up vão direto para as linhas certas, e a competência acompanha o período do relatório. Os itens com a mesma descrição são somados e lançados na linha do DRE escolhida. No extrato bancário, os itens lançados saem da lista, os valores são sempre somados (vários extratos no mês vão se acumulando) e cada lançamento só entra uma vez. As escolhas ficam guardadas e são sugeridas nos próximos meses. Para trocar a operação ou a competência, use os seletores acima.</div>
+          <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:760px;text-wrap:pretty;">Envie os relatórios do mês em .xlsx, .xls, .csv ou PDF. O relatório de faturamento do sistema de vendas (PDF ou planilha) é reconhecido sozinho: tarifas de Azul Viagens, Azul Linhas e Consolidação, receita (DU + comissão) de cada uma e mark-up vão direto para as linhas certas, e a competência acompanha o período do relatório. No relatório Faturamento Líquido, a filial 3 vai para as linhas da Sonho Azul (menos as vendas online, que ficam na loja Recife). Os itens com a mesma descrição são somados e lançados na linha do DRE escolhida. No extrato bancário, os itens lançados saem da lista, os valores são sempre somados (vários extratos no mês vão se acumulando) e cada lançamento só entra uma vez. As escolhas ficam guardadas e são sugeridas nos próximos meses. Para trocar a operação ou a competência, use os seletores acima.</div>
           <sc-if value="{{ impSemPerm }}" hint-placeholder-val="{{ false }}">
             <div style="font-size:12.5px;color:#B45309;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:8px 12px;margin-top:4px;">Seu acesso permite conferir, mas não lançar valores no DRE.</div>
           </sc-if>
@@ -2689,7 +2689,7 @@ class Component extends DCLogic {
     hdChamados: [], hdAtendentes: [], hdFiltro: "abertos", hdSel: null, hdFormOpen: false, hdNovo: hdNovoVazio(), hdErro: "", hdErroDet: "", hdResposta: "", hdInterno: false,
     comVendas: [], comLotes: [], comCarregado: false, comSub: "painel", comComissoes: {}, comMetrica: "liquido", cmComp: compAtualISO(), cmDados: null, cmCompCarregada: "", cmCarregando: false, cmSujo: false, cmSalvando: false, cmMsg: "", cmMsgErro: false, cmInfo: "", comAno: "", comMes: "", comLoja: "", comVendedor: "", comArq: null, comErroImp: "", comImpMsg: "", comEnviando: false, comErro: "",
     grLista: [], grEmissores: [], grCarregado: false, grEmailAtivo: false, grCopia: 0, grMes: new Date().toISOString().slice(0,7), grForm: null, grLendo: false, grProg: 0, grErro: "", grMsg: "", grFiltro: "pendentes", grSalvando: false,
-    impArq: {}, impBusca: {}, extLotes: [], extLotesOk: false, extLotesErro: "", impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
+    impArq: {}, impBusca: {}, impItem: {}, extLotes: [], extLotesOk: false, extLotesErro: "", impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
     rhColab: [], rhAus: [], rhSub: "painel", rhBusca: "", rhLoja: "", rhDesligados: false, rhForm: rhFormVazio(), rhFormOpen: false, rhAusFormOpen: false, ausForm: ausFormVazio(), rhErro: "",
   };
 
@@ -4430,7 +4430,9 @@ class Component extends DCLogic {
     this.setState({impErro:"", impMsg:""});
     const ehExt = !!(IMP_TIPOS.find(x=>x.id===tipo)||{}).extrato;
     // Extrato em PDF: leitor próprio (todas as páginas, crédito +, débito −). Outros PDFs seguem o leitor genérico.
-    const ler = ehExt && /\.pdf$/i.test(f.name) ? pdfExtrato(f).catch(()=>null).then(r=>r || lerRelatorioDre(f)) : lerRelatorioDre(f);
+    const ehPdf = /\.pdf$/i.test(f.name);
+    const ler = ehExt && ehPdf ? pdfExtrato(f).catch(()=>null).then(r=>r || lerRelatorioDre(f))
+      : tipo==="folha" && ehPdf ? pdfHolerites(f).catch(()=>null).then(r=>r || lerRelatorioDre(f)) : lerRelatorioDre(f);
     ler.then(async p=>{
       let colDesc = acharColuna(p.cab, ["descricao","historico","conta","categoria","rubrica","evento","item","nome","titulo"]);
       if(colDesc<0) colDesc = p.cab.findIndex((_,i)=>p.linhas.some(r=>typeof r[i]==="string" && r[i].trim() && !isFinite(numBR(r[i]))));
@@ -4446,7 +4448,7 @@ class Component extends DCLogic {
         if(extra.colCred>=0 && extra.colDeb>=0) colValor = extra.colCred;
       }
       // Relatório de faturamento ou extrato: a competência do DRE acompanha o período do arquivo.
-      if((p.automatico || ehExt) && p.periodo && p.periodo.ini.slice(0,7)===p.periodo.fim.slice(0,7)){
+      if((p.automatico || ehExt || p.holerite) && p.periodo && p.periodo.ini.slice(0,7)===p.periodo.fim.slice(0,7)){
         const ano = +p.periodo.ini.slice(0,4), mes = +p.periodo.ini.slice(5,7)-1;
         if(YEARS.includes(ano) && (ano!==this.state.year || mes!==this.state.month)){ Object.assign(patch, {year:ano, month:mes}); patch.impMsg = "Competência ajustada para "+MESES[mes]+"/"+ano+", o período do "+(ehExt?"extrato":"relatório")+"."; patch.impMsgOk = true; }
       }
@@ -4533,11 +4535,14 @@ class Component extends DCLogic {
   }
   impGrupos(t, a){
     const ck = a.colDesc+"|"+a.colValor+"|"+a.linhas.length;
-    if(a._gk===ck) return a._grupos;
+    if(a._gk===ck + "|" + (t.extrato ? "x" : "")) return a._grupos;
     const m = new Map();
     const duasCols = t.extrato && a.colCred>=0 && a.colDeb>=0, temDC = t.extrato && a.colDC>=0;
     // Extrato sem sinal nenhum (sem negativos, sem D/C, sem crédito/débito): é relatório de contas pagas, tudo saída.
     const semSinal = t.extrato && !duasCols && !temDC && !a.linhas.some(r=>numBR(r[a.colValor])<0);
+    // Extrato: cada lançamento de pessoa ou empresa fica separado (a despesa precisa ir para a linha certa);
+    // só as tarifas bancárias são somadas.
+    const colData = t.extrato ? a.cab.findIndex(h=>/^(data|dt)\b/.test(normTxt(h))) : -1;
     for(let ri=0; ri<a.linhas.length; ri++){ const row = a.linhas[ri];
       const desc = String(row[a.colDesc]==null?"":row[a.colDesc]).trim(); if(!desc) continue;
       const chave = normTxt(desc); if(!chave || /^(sub ?)?total\b|^saldo\b/.test(chave)) continue;
@@ -4550,11 +4555,14 @@ class Component extends DCLogic {
       }
       if(!isFinite(v) || v===0) continue;
       if(!t.assinado && !t.extrato) v = Math.abs(v);
-      const g = m.get(chave) || {desc, chave, valor:0, n:0, idx:[]}; g.valor += v; g.n++; g.idx.push(ri); m.set(chave, g);
+      const junta = !t.extrato || extratoTarifa(desc);
+      const gk = junta ? chave : chave+"#"+ri;
+      const g = m.get(gk) || {desc, chave, gk, valor:0, n:0, idx:[], item:!junta, data: colData>=0 ? String(row[colData]==null?"":row[colData]).slice(0,10) : "", doc: a.extratoPdf ? String(row[2]||"") : ""};
+      g.valor += v; g.n++; g.idx.push(ri); m.set(gk, g);
     }
     const alfa = (x,y)=>x.desc.localeCompare(y.desc, "pt-BR", {sensitivity:"base", numeric:true});
     // Extrato: primeiro as entradas, depois as saídas, cada bloco em ordem alfabética.
-    a._gk = ck; a._grupos = Array.from(m.values()).map(g=>({...g, valor:Math.round(g.valor*100)/100}))
+    a._gk = ck + "|" + (t.extrato ? "x" : ""); a._grupos = Array.from(m.values()).map(g=>({...g, valor:Math.round(g.valor*100)/100}))
       .sort((x,y)=>t.extrato ? ((x.valor>0 ? 0 : 1) - (y.valor>0 ? 0 : 1)) || alfa(x,y) : a.automatico ? 0 : Math.abs(y.valor)-Math.abs(x.valor));
     return a._grupos;
   }
@@ -4676,10 +4684,12 @@ class Component extends DCLogic {
       let pend = 0, total = 0, entradas = 0, saidas = 0; const linhaDe = {};
       const gs = grupos.map(g=>{
         const k = t.id+"|"+g.chave;
-        let v = s.impMap[k]; if(v===undefined) v = (a.sugestao && a.sugestao[g.chave]) || (t.id==="folha" && sugerirFolha(g.desc)) || sugerirLinha(g.desc, cand);
+        // Lançamento individual do extrato: a escolha vale só para ele; a última escolha para o mesmo favorecido vira sugestão.
+        const kItem = g.item ? t.id+"|item|"+(a.fps && a.fps[g.idx[0]] || g.gk) : "";
+        let v = kItem && (s.impItem||{})[kItem]!==undefined ? s.impItem[kItem] : s.impMap[k]; if(v===undefined) v = (a.sugestao && a.sugestao[g.chave]) || (t.id==="folha" && sugerirFolha(g.desc)) || sugerirLinha(g.desc, cand);
         // Relatório de faturamento da Sonho Azul lançado na Loja Recife: usa as linhas "Sonho Azul".
-        if(a.automatico && a.lojaSonho && unit.name===SONHO_DESTINO && SONHO_LINHA[v]) v = SONHO_LINHA[v];
-        if(a.automatico && !a.lojaSonho){ const orig = Object.keys(SONHO_LINHA).find(x=>SONHO_LINHA[x]===v); if(orig) v = orig; }
+        if(a.automatico && !a.porFilial && a.lojaSonho && unit.name===SONHO_DESTINO && SONHO_LINHA[v]) v = SONHO_LINHA[v];
+        if(a.automatico && !a.porFilial && !a.lojaSonho){ const orig = Object.keys(SONHO_LINHA).find(x=>SONHO_LINHA[x]===v); if(orig) v = orig; }
         if(v && v!=="__ign" && !todas.some(d=>d.id===v)) v = "";
         if(!v) pend++;
         linhaDe[g.chave] = v;
@@ -4691,13 +4701,13 @@ class Component extends DCLogic {
         if(t.extrato && v && g.idx){ ext.tipo = t.id; ext.arquivo = a.nome; g.idx.forEach(i=>{ ext.idx.push(i); if(a.fps) ext.fps.push(a.fps[i]); });
           if(g.valor>0) ext.entradas += g.valor; else ext.saidas -= g.valor; }
         total += g.valor; if(g.valor>0) entradas += g.valor; else saidas += -g.valor;
-        const bk = t.id+"|busca|"+g.chave, busca = (s.impBusca||{})[bk];
+        const bk = t.id+"|busca|"+(g.gk||g.chave), busca = (s.impBusca||{})[bk];
         const sinal = t.extrato ? (g.valor>0 ? "+ " : "− ") : "";
-        return {ehItem:true, ehCab:false, desc:g.desc, n:g.n>1 ? g.n+" lançamentos somados" : "", valorTxt: sinal + formatMoeda(Math.abs(g.valor)) .replace(/^-/, ""),
+        return {ehItem:true, ehCab:false, desc:g.desc, n: g.item ? [g.data && (isFinite(Date.parse(g.data)) && /^\d{4}-/.test(g.data) ? g.data.split("-").reverse().join("/") : g.data), g.doc && "doc. "+g.doc].filter(Boolean).join(" · ") : g.n>1 ? g.n+" lançamentos somados" : "", valorTxt: sinal + formatMoeda(Math.abs(g.valor)) .replace(/^-/, ""),
           valorCor: t.extrato ? (g.valor>0 ? "#047857" : "#B42318") : "#111827", dlId,
           texto: busca!=null ? busca : rotuloDe(v),
           onBusca:(e)=>{ const txt = e.target.value, id = porRotulo.get(normTxt(txt));
-            if(id){ this.impEscolher(k, id); this.setState(st=>{ const b = {...(st.impBusca||{})}; delete b[bk]; return {impBusca:b}; }); }
+            if(id){ this.impEscolher(k, id); if(kItem) this.setState(st=>({impItem:{...(st.impItem||{}), [kItem]:id}})); this.setState(st=>{ const b = {...(st.impBusca||{})}; delete b[bk]; return {impBusca:b}; }); }
             else this.setState(st=>({impBusca:{...(st.impBusca||{}), [bk]:txt}})); },
           onBuscaFim:()=>this.setState(st=>{ const b = {...(st.impBusca||{})}; delete b[bk]; return {impBusca:b}; }),
           onBuscaFoco:(e)=>{ try{ e.target.select(); }catch(err){} },
@@ -4729,7 +4739,7 @@ class Component extends DCLogic {
         sinalTxt: t.extrato ? "Entradas + " + formatMoeda(entradas) + " · Saídas − " + formatMoeda(saidas) : "", pendTxt: !grupos.length ? "Nenhum valor encontrado nas colunas escolhidas" : pend ? pend+" item(ns) sem linha do DRE" : "Todos os itens classificados", pendCor: pend||!grupos.length ? "#B42318" : "#047857", grupos:gs});
       const colOps = a.cab.map((c,i)=>({value:String(i), label:c}));
       return {...base, nome:a.nome, info: a.info || (porColab ? folha.colabs.length+" colaboradores · " : "")+grupos.length+" itens · "+formatMoeda(total), colManual: !a.automatico, reconhecido: !!a.automatico,
-        lojaEscolha: !!a.automatico && unit.name===SONHO_DESTINO,
+        lojaEscolha: !!a.automatico && !a.porFilial && unit.name===SONHO_DESTINO,
         lojaOps: [["recife","Azul Viagens Shopping Recife"],["sonho","Sonho Azul"]].map(([id,label])=>{ const on = (id==="sonho")===!!a.lojaSonho;
           return {label, bg: on ? "#1D4ED8" : "#fff", fg: on ? "#fff" : "#374151", borda: on ? "#1D4ED8" : "#D8DFEE",
             onClick:()=>this.setState(st=>({impArq:{...st.impArq, [t.id]:{...st.impArq[t.id], lojaSonho: id==="sonho"}}}))}; }),
