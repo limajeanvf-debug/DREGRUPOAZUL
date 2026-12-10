@@ -44,6 +44,19 @@ async function bootstrapSchema() {
       ['ocupacao', 'ocu_internet', 'Internet', null, 58],
       ['outras_despesas', 'out_publicidade', 'Publicidade', 'arranjos', 150],
       ['outras_despesas', 'out_royalties', 'Royalties', 'arranjos', 151],
+      // Sonho Azul unificada na Loja Recife (desde 11/2026): faturamento e receita da Sonho em linhas próprias.
+      ['faturamento', 'fat_sonho_pacote', 'Sonho Azul · Faturamento Pacote Azul Viagens', 'turismo', 201],
+      ['faturamento', 'fat_sonho_aereo', 'Sonho Azul · Faturamento Aéreo Azul Linhas', 'turismo', 202],
+      ['faturamento', 'fat_sonho_consol', 'Sonho Azul · Faturamento Consolidação', 'turismo', 203],
+      ['faturamento', 'fat_sonho_outros', 'Sonho Azul · Faturamento Outros Serviços', 'turismo', 204],
+      ['receita', 'rec_sonho_pacote', 'Sonho Azul · Receita Venda de Pacote', 'turismo', 211],
+      ['receita', 'rec_sonho_aereo', 'Sonho Azul · Receita Aéreo Azul Linhas', 'turismo', 212],
+      ['receita', 'rec_sonho_inc_av', 'Sonho Azul · Incentivo Azul Viagens', 'turismo', 213],
+      ['receita', 'rec_sonho_inc_al', 'Sonho Azul · Incentivo Azul Linhas', 'turismo', 214],
+      ['receita', 'rec_sonho_ancil', 'Sonho Azul · Receita de Consolidação', 'turismo', 215],
+      ['receita', 'rec_sonho_inc_ac', 'Sonho Azul · Incentivo Ação Comercial', 'turismo', 216],
+      ['receita', 'rec_sonho_outros', 'Sonho Azul · Receita Outros', 'turismo', 217],
+      ['receita', 'rec_sonho_markup', 'Sonho Azul · Mark-up', 'turismo', 218],
     ];
     for (const c of novas) {
       // Sem ON CONFLICT: não há garantia de índice único em codigo.
@@ -53,7 +66,7 @@ async function bootstrapSchema() {
          WHERE NOT EXISTS (SELECT 1 FROM dre.categorias WHERE codigo=$2::text)`, c);
     }
     const { rows } = await pool.query(
-      `SELECT codigo FROM dre.categorias WHERE codigo IN ('ocu_internet','out_publicidade','out_royalties')`);
+      `SELECT codigo FROM dre.categorias WHERE codigo = ANY($1)`, [novas.map(c => c[1])]);
     logger.info('schema ok · categorias novas presentes: ' + (rows.map(r => r.codigo).join(', ') || 'nenhuma'));
   } catch (e) {
     logger.error('bootstrapSchema falhou: ' + (e.message));
@@ -286,6 +299,8 @@ app.use(express.static(require('path').join(__dirname, 'public'), { setHeaders: 
 const comercial = require('./comercial')(app, { pool, permMin, logAudit });
 // Financeiro · Faturamento diário (Azul Viagens, Sonho Azul, Arranjos Express), rotas em /api/fatdiario.
 const fatDiario = require('./fatdiario')(app, { pool, permMin, logAudit });
+// Financeiro · Pagamento de grupos (calendário de prazos e avisos por e-mail), rotas em /api/grupos.
+const grupos = require('./grupos')(app, { pool, permMin, logAudit });
 
 // ---------- auth middleware ----------
 function auth(requiredRoles) {
@@ -303,7 +318,7 @@ function auth(requiredRoles) {
 // ---------- permissões por aba ----------
 // nenhum = aba oculta · ver = somente leitura · editar = leitura e escrita.
 // Sem registro salvo, vale o papel: leitor → ver, usuario → editar. Admin sempre editar.
-const ABAS = ['operacao', 'consolidacao', 'balanco', 'passivo', 'faturas', 'contasadm', 'importacao', 'conferencia', 'fatdiario', 'helpdesk', 'rh', 'comercial'];
+const ABAS = ['operacao', 'consolidacao', 'balanco', 'passivo', 'faturas', 'contasadm', 'importacao', 'conferencia', 'fatdiario', 'grupos', 'helpdesk', 'rh', 'comercial'];
 // Módulos novos têm padrão próprio: todos abrem chamados; RH fica fechado até o admin liberar.
 const PADRAO_MOD = { helpdesk: 'ver', rh: 'nenhum', comercial: 'nenhum' };
 const RANK = { nenhum: 0, ver: 1, editar: 2 };
@@ -317,6 +332,7 @@ function permsDe(u) {
   if (u.role !== 'admin' && !NIVEIS.includes(p.importacao)) out.importacao = out.operacao;
   if (u.role !== 'admin' && !NIVEIS.includes(p.contasadm)) out.contasadm = out.faturas;
   if (u.role !== 'admin' && !NIVEIS.includes(p.fatdiario)) out.fatdiario = out.operacao;
+  if (u.role !== 'admin' && !NIVEIS.includes(p.grupos)) out.grupos = out.faturas;
   return out;
 }
 // Lê do banco a cada escrita: a mudança feita pelo admin vale sem novo login.
