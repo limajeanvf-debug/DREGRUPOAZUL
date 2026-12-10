@@ -20,6 +20,7 @@
 <script src="js/comercial-demo.js"></script>
 <script src="js/fatdiario.js"></script>
 <script src="js/fatdiario-demo.js"></script>
+<script src="js/grupos.js"></script>
 </head>
 <body>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1D4ED8"/><text x="50" y="62" font-family="Arial" font-size="34" font-weight="700" fill="#fff" text-anchor="middle">GA</text></svg></template>
@@ -258,6 +259,13 @@
                 <div style="margin-top:14px;">
                   <div style="font-size:11px;font-weight:700;color:#8A94A6;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">{{ cat.label }}</div>
                   <sc-for list="{{ cat.rows }}" as="r" hint-placeholder-count="4">
+                    <sc-if value="{{ r.ehSub }}" hint-placeholder-val="{{ false }}">
+                      <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 10px;margin:2px 0;border-radius:8px;background:{{ r.fundo }};">
+                        <div style="font-size:12.5px;font-weight:800;color:{{ r.cor }};text-transform:uppercase;letter-spacing:.04em;">{{ r.label }}</div>
+                        <div style="width:140px;text-align:right;font-size:13px;font-weight:800;color:{{ r.cor }};font-variant-numeric:tabular-nums;">{{ r.value }}</div>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{ r.ehLinha }}" hint-placeholder-val="{{ true }}">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #F4F6FB;">
                       <div style="font-size:13px;color:#374151;">{{ r.label }}<sc-if value="{{ r.lockedByOther }}" hint-placeholder-val="{{ false }}"><span style="font-size:10.5px;color:#B45309;margin-left:6px;">🔒 {{ r.lockedBy }}</span></sc-if></div>
                       <div style="display:flex;align-items:center;gap:6px;">
@@ -267,6 +275,7 @@
                         </sc-if>
                       </div>
                     </div>
+                    </sc-if>
                   </sc-for>
                   <sc-if value="{{ cat.isPassivo }}" hint-placeholder-val="{{ false }}">
                     <div style="display:flex;gap:8px;margin-top:10px;" hidden="{{ isReadOnly }}">
@@ -523,6 +532,16 @@
                   </sc-if>
                   <sc-if value="{{ t.reconhecido }}" hint-placeholder-val="{{ false }}">
                     <div style="font-size:12px;font-weight:700;color:#027A48;background:#ECFDF3;border:1px solid #ABEFC6;border-radius:8px;padding:7px 10px;">Relatório de faturamento reconhecido: cada item já vai para a linha certa do DRE.</div>
+                  </sc-if>
+                  <sc-if value="{{ t.lojaEscolha }}" hint-placeholder-val="{{ false }}">
+                    <div>
+                      <div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Este relatório é da loja</div>
+                      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <sc-for list="{{ t.lojaOps }}" as="o" hint-placeholder-count="2">
+                          <button sc-camel-on-click="{{ o.onClick }}" style="border:1px solid {{ o.borda }};background:{{ o.bg }};color:{{ o.fg }};padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;">{{ o.label }}</button>
+                        </sc-for>
+                      </div>
+                    </div>
                   </sc-if>
                 </div>
               </sc-if>
@@ -1913,6 +1932,152 @@
       </sc-if>
     </div>
     </sc-if>
+    <sc-if value="{{ isGr }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:20px 28px;display:flex;flex-direction:column;gap:14px;">
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:16px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;">
+            <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:16px;font-weight:800;">Calendário de grupos</div>
+              <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:640px;text-wrap:pretty;">Envie o print da reserva: o sistema lê localizador, prazo, trechos e valor para você conferir, escolher o emissor e salvar. O print fica só no seu navegador. Avisos por e-mail 3 dias antes, 1 dia antes e no dia do prazo; o WhatsApp abre com a mensagem pronta.</div>
+              <div style="font-size:12px;font-weight:700;color:{{ grEmailCor }};margin-top:2px;">{{ grEmailTxt }}</div>
+            </div>
+            <sc-if value="{{ grPode }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;">
+              <label style="display:inline-flex;align-items:center;background:#1D4ED8;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">{{ grBotaoImg }}<input type="file" accept="image/*" sc-camel-on-change="{{ grOnArquivo }}" style="display:none;"></label>
+              <div tabindex="0" sc-camel-on-paste="{{ grOnColar }}" style="display:flex;align-items:center;border:1px dashed #BFD0FB;background:#F5F8FF;color:#1D4ED8;border-radius:9px;padding:9px 14px;font-size:12.5px;font-weight:700;cursor:text;outline:none;">Clique aqui e cole o print (Ctrl+V)</div>
+              <button sc-camel-on-click="{{ grNovoManual }}" style="background:#fff;border:1px solid #D8DFEE;color:#374151;padding:9px 14px;border-radius:9px;font-size:12.5px;font-weight:700;cursor:pointer;">Cadastrar sem print</button>
+            </div>
+            </sc-if>
+          </div>
+          <sc-if value="{{ grErro }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12.5px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:8px;padding:9px 12px;">{{ grErro }}</div>
+          </sc-if>
+          <sc-if value="{{ grMsg }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size:12.5px;color:#027A48;background:#ECFDF3;border:1px solid #ABEFC6;border-radius:8px;padding:9px 12px;">{{ grMsg }}</div>
+          </sc-if>
+          <sc-if value="{{ grTemForm }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);border-color:#BFD0FB;padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;">
+                <div style="font-size:14px;font-weight:800;flex:1;">{{ grFormTitulo }}</div>
+                <div style="font-size:12px;color:#B54708;font-weight:700;">{{ grFormAviso }}</div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px 12px;">
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Localizador</div><input type="text" value="{{ grF.localizador }}" sc-camel-on-change="{{ grF.onLocalizador }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;font-weight:800;letter-spacing:.06em;text-transform:uppercase;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Prazo para pagamento</div><input type="date" value="{{ grF.prazoData }}" sc-camel-on-change="{{ grF.onPrazoData }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Hora limite</div><input type="time" value="{{ grF.prazoHora }}" sc-camel-on-change="{{ grF.onPrazoHora }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Origem</div><input type="text" value="{{ grF.origem }}" sc-camel-on-change="{{ grF.onOrigem }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Destino</div><input type="text" value="{{ grF.destino }}" sc-camel-on-change="{{ grF.onDestino }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Ida</div><input type="date" value="{{ grF.ida }}" sc-camel-on-change="{{ grF.onIda }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Volta</div><input type="date" value="{{ grF.volta }}" sc-camel-on-change="{{ grF.onVolta }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Valor total (R$)</div><input type="text" inputmode="decimal" value="{{ grF.valorTxt }}" sc-camel-on-change="{{ grF.onValor }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;text-align:right;font-variant-numeric:tabular-nums;"></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Emissor</div>
+                  <sc-raw-select value="{{ grF.emissorId }}" sc-camel-on-change="{{ grF.onEmissor }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;">
+                    <sc-for list="{{ grEmissorOps }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+                  </sc-raw-select></div>
+                <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Status da reserva</div><input type="text" value="{{ grF.statusReserva }}" sc-camel-on-change="{{ grF.onStatusReserva }}" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+              </div>
+              <sc-if value="{{ grF.temTrechos }}" hint-placeholder-val="{{ false }}">
+                <div style="border:1px solid #EEF1F6;border-radius:10px;overflow:hidden;">
+                  <sc-for list="{{ grF.trechos }}" as="t" hint-placeholder-count="2">
+                    <div style="display:flex;gap:14px;flex-wrap:wrap;padding:7px 12px;font-size:12.5px;border-top:1px solid #F1F4F9;font-variant-numeric:tabular-nums;"><b>{{ t.voo }}</b><span>{{ t.rota }}</span><span style="color:#667085;">{{ t.quando }}</span></div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              <div><div style="font-size:11.5px;color:#6B7280;margin-bottom:4px;">Observação</div><input type="text" value="{{ grF.obs }}" sc-camel-on-change="{{ grF.onObs }}" placeholder="Ex.: grupo da escola, 32 passageiros" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;"></div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button sc-camel-on-click="{{ grSalvar }}" disabled="{{ grSalvando }}" style="background:#1D4ED8;border:none;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">{{ grSalvarTxt }}</button>
+                <button sc-camel-on-click="{{ grCancelar }}" style="background:#fff;border:1px solid #D8DFEE;color:#374151;padding:9px 14px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">Cancelar</button>
+              </div>
+            </div>
+          </sc-if>
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow:hidden;">
+            <div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #EEF1F6;flex-wrap:wrap;">
+              <button sc-camel-on-click="{{ grMesAnt }}" aria-label="Mês anterior" style="border:1px solid #D8DFEE;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">‹</button>
+              <div style="font-size:15px;font-weight:800;min-width:150px;text-align:center;">{{ grMesTitulo }}</div>
+              <button sc-camel-on-click="{{ grMesProx }}" aria-label="Próximo mês" style="border:1px solid #D8DFEE;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">›</button>
+              <button sc-camel-on-click="{{ grMesHoje }}" style="border:1px solid #D8DFEE;background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-size:12.5px;font-weight:700;color:#374151;">Hoje</button>
+              <div style="flex:1;"></div>
+              <div style="font-size:12.5px;color:#475569;font-weight:600;">{{ grMesResumo }}</div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#F8FAFC;font-size:11px;font-weight:700;color:#6B7280;text-transform:uppercase;letter-spacing:.04em;">
+              <sc-for list="{{ grSemana }}" as="d" hint-placeholder-count="7"><div style="padding:7px 8px;">{{ d }}</div></sc-for>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));">
+              <sc-for list="{{ grDias }}" as="c" hint-placeholder-count="35">
+                <div style="min-height:92px;border-top:1px solid #EEF1F6;border-right:1px solid #F1F4F9;padding:6px;background:{{ c.bg }};display:flex;flex-direction:column;gap:4px;min-width:0;">
+                  <div style="font-size:12px;font-weight:{{ c.peso }};color:{{ c.cor }};">{{ c.n }}</div>
+                  <sc-for list="{{ c.itens }}" as="g" hint-placeholder-count="1">
+                    <button sc-camel-on-click="{{ g.onClick }}" title="{{ g.titulo }}" style="text-align:left;border:1px solid {{ g.borda }};background:{{ g.bg }};color:{{ g.cor }};border-radius:6px;padding:3px 6px;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;">{{ g.label }}</button>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow:hidden;">
+            <div style="display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid #EEF1F6;flex-wrap:wrap;">
+              <div style="font-size:14px;font-weight:800;flex:1;">Grupos</div>
+              <div style="display:flex;gap:4px;background:#F1F4F9;border-radius:9px;padding:3px;">
+                <sc-for list="{{ grFiltros }}" as="f" hint-placeholder-count="3">
+                  <button sc-camel-on-click="{{ f.onClick }}" style="border:none;background:{{ f.bg }};color:{{ f.fg }};padding:6px 12px;border-radius:7px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ f.label }}</button>
+                </sc-for>
+              </div>
+            </div>
+            <sc-if value="{{ grVazio }}" hint-placeholder-val="{{ false }}">
+              <div style="padding:22px 18px;font-size:13px;color:#667085;">{{ grVazioTxt }}</div>
+            </sc-if>
+            <sc-for list="{{ grItens }}" as="g" hint-placeholder-count="3">
+              <div style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:11px 18px;border-top:1px solid #F1F4F9;">
+                <div style="flex:1 1 260px;min-width:0;">
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span style="font-size:14px;font-weight:800;letter-spacing:.04em;">{{ g.localizador }}</span><span style="font-size:11.5px;font-weight:700;color:{{ g.sitCor }};background:{{ g.sitBg }};border:1px solid {{ g.sitBorda }};border-radius:999px;padding:1px 8px;">{{ g.sitTxt }}</span></div>
+                  <div style="font-size:12.5px;color:#374151;margin-top:2px;">{{ g.rota }}</div>
+                  <div style="font-size:12px;color:#667085;">{{ g.datas }}</div>
+                  <div style="font-size:11.5px;color:#94A3B8;">{{ g.avisosTxt }}</div>
+                </div>
+                <div style="min-width:150px;">
+                  <div style="font-size:11px;color:#6B7280;">Prazo</div>
+                  <div style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;">{{ g.prazo }}</div>
+                  <div style="font-size:12.5px;font-variant-numeric:tabular-nums;color:#374151;">{{ g.valor }}</div>
+                </div>
+                <div style="min-width:170px;">
+                  <div style="font-size:11px;color:#6B7280;margin-bottom:3px;">Emissor</div>
+                  <sc-raw-select value="{{ g.emissorId }}" sc-camel-on-change="{{ g.onEmissor }}" disabled="{{ g.travado }}" style="border:1px solid {{ g.emBorda }};border-radius:8px;padding:6px 8px;font-size:12.5px;background:#fff;width:100%;">
+                    <sc-for list="{{ grEmissorOps }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+                  </sc-raw-select>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <sc-if value="{{ g.temWhats }}" hint-placeholder-val="{{ true }}">
+                    <a href="{{ g.whatsUrl }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;background:#ECFDF3;border:1px solid #ABEFC6;color:#027A48;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;text-decoration:none;">WhatsApp</a>
+                  </sc-if>
+                  <sc-if value="{{ g.podeEmail }}" hint-placeholder-val="{{ false }}">
+                    <button sc-camel-on-click="{{ g.onEmail }}" style="background:#fff;border:1px solid #C7D7FE;color:#1D4ED8;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">E-mail agora</button>
+                  </sc-if>
+                  <sc-if value="{{ grPode }}" hint-placeholder-val="{{ true }}">
+                    <button sc-camel-on-click="{{ g.onPago }}" style="background:{{ g.pagoBg }};border:1px solid {{ g.pagoBorda }};color:{{ g.pagoCor }};padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">{{ g.pagoTxt }}</button>
+                    <button sc-camel-on-click="{{ g.onEditar }}" style="background:#fff;border:1px solid #D8DFEE;color:#374151;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">Editar</button>
+                    <button sc-camel-on-click="{{ g.onExcluir }}" style="background:#fff;border:1px solid #FECDCA;color:#B42318;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">Excluir</button>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow:hidden;">
+            <div style="padding:12px 18px;border-bottom:1px solid #EEF1F6;">
+              <div style="font-size:14px;font-weight:800;">Emissores</div>
+              <div style="font-size:12px;color:#667085;margin-top:2px;">Quem recebe o aviso. O e-mail recebe os avisos automáticos; o WhatsApp é usado no botão com a mensagem pronta (DDD + número).</div>
+            </div>
+            <sc-for list="{{ grEmissores }}" as="e" hint-placeholder-count="2">
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;padding:8px 18px;border-top:1px solid #F1F4F9;align-items:center;opacity:{{ e.opac }};">
+                <input type="text" value="{{ e.nome }}" sc-camel-on-change="{{ e.onNome }}" sc-camel-on-blur="{{ e.onSalvar }}" disabled="{{ e.travado }}" placeholder="Nome" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;">
+                <input type="email" value="{{ e.email }}" sc-camel-on-change="{{ e.onEmail }}" sc-camel-on-blur="{{ e.onSalvar }}" disabled="{{ e.travado }}" placeholder="e-mail" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;">
+                <input type="tel" value="{{ e.whatsapp }}" sc-camel-on-change="{{ e.onWhats }}" sc-camel-on-blur="{{ e.onSalvar }}" disabled="{{ e.travado }}" placeholder="WhatsApp (81) 9…" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;width:100%;box-sizing:border-box;">
+                <button sc-camel-on-click="{{ e.onAtivo }}" disabled="{{ e.travado }}" style="background:#fff;border:1px solid #D8DFEE;color:#374151;padding:6px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;">{{ e.ativoTxt }}</button>
+              </div>
+            </sc-for>
+            <sc-if value="{{ grPode }}" hint-placeholder-val="{{ true }}">
+              <div style="padding:10px 18px;border-top:1px solid #F1F4F9;"><button sc-camel-on-click="{{ grEmNovo }}" style="background:#fff;border:1px solid #BFD0FB;color:#1D4ED8;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">+ Adicionar emissor</button></div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
     <sc-if value="{{ isModCom }}" hint-placeholder-val="{{ false }}">
     <div style="padding:20px 28px;display:flex;flex-direction:column;gap:16px;">
       <sc-if value="{{ comIsPainel }}" hint-placeholder-val="{{ true }}">
@@ -2523,6 +2688,7 @@ class Component extends DCLogic {
     fdEmp: "azul", fdComp: MODO_PREVIA ? FD_DEMO_COMP.azul : compAtualISO(), fdDados: {}, fdDraft: {}, fdMsg: "", fdErro: "", fdHover: -1, comDiaHover: -1,
     hdChamados: [], hdAtendentes: [], hdFiltro: "abertos", hdSel: null, hdFormOpen: false, hdNovo: hdNovoVazio(), hdErro: "", hdErroDet: "", hdResposta: "", hdInterno: false,
     comVendas: [], comLotes: [], comCarregado: false, comSub: "painel", comComissoes: {}, comMetrica: "liquido", cmComp: compAtualISO(), cmDados: null, cmCompCarregada: "", cmCarregando: false, cmSujo: false, cmSalvando: false, cmMsg: "", cmMsgErro: false, cmInfo: "", comAno: "", comMes: "", comLoja: "", comVendedor: "", comArq: null, comErroImp: "", comImpMsg: "", comEnviando: false, comErro: "",
+    grLista: [], grEmissores: [], grCarregado: false, grEmailAtivo: false, grCopia: 0, grMes: new Date().toISOString().slice(0,7), grForm: null, grLendo: false, grProg: 0, grErro: "", grMsg: "", grFiltro: "pendentes", grSalvando: false,
     impArq: {}, impBusca: {}, extLotes: [], extLotesOk: false, extLotesErro: "", impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
     rhColab: [], rhAus: [], rhSub: "painel", rhBusca: "", rhLoja: "", rhDesligados: false, rhForm: rhFormVazio(), rhFormOpen: false, rhAusFormOpen: false, ausForm: ausFormVazio(), rhErro: "",
   };
@@ -2750,6 +2916,7 @@ class Component extends DCLogic {
     // Aba nova: quem não tem registro herda o nível de "Por operação".
     if(!p && aba==="importacao") return this.permAba("operacao");
     if(!p && aba==="contasadm") return this.permAba("faturas");
+    if(!p && aba==="grupos") return this.permAba("faturas");
     return p || PERM_PADRAO_MOD[aba] || (s.role==="leitor" ? "ver" : "editar");
   }
   viewEfetiva(){
@@ -3821,7 +3988,7 @@ class Component extends DCLogic {
     for(const cat of CATEGORIES){
       const items = DETAIL_ROWS.filter(d=>d.cat===cat.key);
       for(const d of items){
-        const vals = units.map(u => (d.tipo && d.tipo!==u.tipo) ? "" : Math.round(getVal(u,d.id,year,month)));
+        const vals = units.map(u => ((d.tipo && d.tipo!==u.tipo) || (d.loja && d.loja!==u.name)) ? "" : Math.round(getVal(u,d.id,year,month)));
         const total = vals.reduce((s,v)=>s+(v===""?0:v),0);
         rows.push([cat.label, d.label, ...vals, total]);
       }
@@ -3885,8 +4052,15 @@ class Component extends DCLogic {
   }
 
   // ---------- portal: módulos ----------
+  // Sub-tela do Comercial: o Calendário de grupos tem permissão própria; quem só tem ela cai direto nele.
+  comSubAtual(){
+    const s = this.state, com = this.permAba("comercial"), gr = this.permAba("grupos")!=="nenhum";
+    if(s.comSub==="grupos" && gr) return "grupos";
+    if(com==="nenhum") return gr ? "grupos" : "painel";
+    return com==="editar" || s.comSub==="comissao" ? (s.comSub==="grupos" ? "painel" : s.comSub) : "painel";
+  }
   moduloEfetivo(){
-    const ok = {financeiro: ABAS_PERM.some(a=>this.permAba(a.id)!=="nenhum"), comercial: this.permAba("comercial")!=="nenhum", helpdesk: this.permAba("helpdesk")!=="nenhum", rh: false};
+    const ok = {financeiro: ABAS_PERM.some(a=>this.permAba(a.id)!=="nenhum"), comercial: this.permAba("comercial")!=="nenhum" || this.permAba("grupos")!=="nenhum", helpdesk: this.permAba("helpdesk")!=="nenhum", rh: false};
     if(ok[this.state.modulo]) return this.state.modulo;
     return ["financeiro","comercial","helpdesk","rh"].find(m=>ok[m]) || "financeiro";
   }
@@ -3986,7 +4160,7 @@ class Component extends DCLogic {
   }
   comVals(){
     const s = this.state;
-    if(this.moduloEfetivo()!=="comercial") return {isModCom:false};
+    if(this.moduloEfetivo()!=="comercial" || this.comSubAtual()==="grupos") return {isModCom:false};
     const edit = this.permAba("comercial")==="editar";
     const sub = edit || s.comSub==="comissao" ? s.comSub : "painel";
     const out = {isModCom:true, comEdit:edit, comIsPainel:sub==="painel", comIsImportar:sub==="importar", comIsComissao:sub==="comissao", comIrImportar:()=>this.setState({comSub:"importar"})};
@@ -4276,7 +4450,19 @@ class Component extends DCLogic {
         const ano = +p.periodo.ini.slice(0,4), mes = +p.periodo.ini.slice(5,7)-1;
         if(YEARS.includes(ano) && (ano!==this.state.year || mes!==this.state.month)){ Object.assign(patch, {year:ano, month:mes}); patch.impMsg = "Competência ajustada para "+MESES[mes]+"/"+ano+", o período do "+(ehExt?"extrato":"relatório")+"."; patch.impMsgOk = true; }
       }
-      const unit = this.state.units[this.state.opIndex];
+      let unit = this.state.units[this.state.opIndex];
+      // Sonho Azul unificada na Loja Recife: a partir de Novembro/2026 o faturamento da Sonho entra nas linhas "Sonho Azul" de Recife.
+      if(p.automatico){
+        const anoC = patch.year!=null ? patch.year : this.state.year, mesC = patch.month!=null ? patch.month : this.state.month;
+        const compC = anoC+"-"+String(mesC+1).padStart(2,"0");
+        const iRec = this.state.units.findIndex(u=>u.name===SONHO_DESTINO);
+        const pareceSonho = /sonho/i.test([p.nome, p.filtro, p.topo, p.info].join(" "));
+        if(unit && unit.name===SONHO_OPERACAO && compC>=SONHO_DESDE && iRec>=0){
+          p.lojaSonho = true; patch.opIndex = iRec; unit = this.state.units[iRec];
+          patch.impMsg = (patch.impMsg ? patch.impMsg+" " : "") + "Desde Novembro/2026 a Sonho Azul fica dentro da Loja Recife: o relatório vai para as linhas Sonho Azul de Recife.";
+          patch.impMsgOk = true;
+        } else if(unit && unit.name===SONHO_DESTINO) p.lojaSonho = pareceSonho;
+      }
       if(p.automatico && unit && unit.tipo!=="turismo") patch.impErro = "Este é um relatório de faturamento de turismo. Escolha a operação Loja Azul Viagens Shopping Recife ou Sonho Azul antes de lançar.";
       if(tipo==="folha"){
         // Folha: coluna do colaborador; evento/verba na descrição. Sem coluna de evento, cada coluna de valor é um item.
@@ -4491,6 +4677,9 @@ class Component extends DCLogic {
       const gs = grupos.map(g=>{
         const k = t.id+"|"+g.chave;
         let v = s.impMap[k]; if(v===undefined) v = (a.sugestao && a.sugestao[g.chave]) || (t.id==="folha" && sugerirFolha(g.desc)) || sugerirLinha(g.desc, cand);
+        // Relatório de faturamento da Sonho Azul lançado na Loja Recife: usa as linhas "Sonho Azul".
+        if(a.automatico && a.lojaSonho && unit.name===SONHO_DESTINO && SONHO_LINHA[v]) v = SONHO_LINHA[v];
+        if(a.automatico && !a.lojaSonho){ const orig = Object.keys(SONHO_LINHA).find(x=>SONHO_LINHA[x]===v); if(orig) v = orig; }
         if(v && v!=="__ign" && !todas.some(d=>d.id===v)) v = "";
         if(!v) pend++;
         linhaDe[g.chave] = v;
@@ -4540,6 +4729,10 @@ class Component extends DCLogic {
         sinalTxt: t.extrato ? "Entradas + " + formatMoeda(entradas) + " · Saídas − " + formatMoeda(saidas) : "", pendTxt: !grupos.length ? "Nenhum valor encontrado nas colunas escolhidas" : pend ? pend+" item(ns) sem linha do DRE" : "Todos os itens classificados", pendCor: pend||!grupos.length ? "#B42318" : "#047857", grupos:gs});
       const colOps = a.cab.map((c,i)=>({value:String(i), label:c}));
       return {...base, nome:a.nome, info: a.info || (porColab ? folha.colabs.length+" colaboradores · " : "")+grupos.length+" itens · "+formatMoeda(total), colManual: !a.automatico, reconhecido: !!a.automatico,
+        lojaEscolha: !!a.automatico && unit.name===SONHO_DESTINO,
+        lojaOps: [["recife","Azul Viagens Shopping Recife"],["sonho","Sonho Azul"]].map(([id,label])=>{ const on = (id==="sonho")===!!a.lojaSonho;
+          return {label, bg: on ? "#1D4ED8" : "#fff", fg: on ? "#fff" : "#374151", borda: on ? "#1D4ED8" : "#D8DFEE",
+            onClick:()=>this.setState(st=>({impArq:{...st.impArq, [t.id]:{...st.impArq[t.id], lojaSonho: id==="sonho"}}}))}; }),
         colDesc:String(a.colDesc), colValor:String(a.colValor),
         colOps, colDescOps: t.id==="folha" ? [{value:"-1", label:"Cada coluna de valor é um item (folha em colunas)"}].concat(colOps) : colOps,
         colColab: String(a.colColab==null ? -1 : a.colColab), colColabOps: [{value:"-1", label:"— Sem colaborador (tudo na operação escolhida) —"}].concat(colOps),
@@ -4722,13 +4915,14 @@ class Component extends DCLogic {
     const rhSubEf = "painel";
     const navRh = (rhPerm==="nenhum" ? [] : [["painel","Painel do RH"]]).map(([id,label])=>({label, ...on(mod==="rh"&&rhSubEf===id), badge:0,
       onClick:()=>this.setState({modulo:"rh", rhSub:id, rhFormOpen:false, rhAusFormOpen:false, rhErro:""})}));
-    const comPerm = this.permAba("comercial"), comEditNav = comPerm==="editar";
-    const comSubEf = comEditNav || s.comSub==="comissao" ? s.comSub : "painel";
-    const navCom = [["painel","Painel de vendas"],["comissao","Comissão"]].concat(comEditNav?[["importar","Importar relatório"]]:[]).map(([id,label])=>({label, ...on(mod==="comercial"&&comSubEf===id),
-      onClick:()=>{ this.setState({modulo:"comercial", comSub:id}); if(!this.state.comCarregado) this.carregarComercial(); }}));
+    const comPerm = this.permAba("comercial"), comEditNav = comPerm==="editar", grPerm = this.permAba("grupos");
+    const comSubEf = this.comSubAtual();
+    const navCom = (comPerm==="nenhum" ? [] : [["painel","Painel de vendas"],["comissao","Comissão"]].concat(comEditNav?[["importar","Importar relatório"]]:[]))
+      .concat(grPerm!=="nenhum" ? [["grupos","Calendário de grupos"]] : []).map(([id,label])=>({label, ...on(mod==="comercial"&&comSubEf===id),
+      onClick:()=>{ this.setState({modulo:"comercial", comSub:id}); if(id==="grupos") this.grCarregar(); else if(!this.state.comCarregado) this.carregarComercial(); }}));
     const finLabel = viewEf==="fluxocaixa" ? "Fluxo de Caixa" : (ABAS_PERM.find(a=>a.id===viewEf)||{}).label || "";
     const rhLabel = "Painel do RH";
-    const comLabel = comSubEf==="importar" ? "Importar relatório" : comSubEf==="comissao" ? "Comissão" : "Painel de vendas";
+    const comLabel = comSubEf==="grupos" ? "Calendário de grupos" : comSubEf==="importar" ? "Importar relatório" : comSubEf==="comissao" ? "Comissão" : "Painel de vendas";
     const setF = (key, campo)=>(e)=>{ const v=e.target.value; this.setState(st=>({[key]:{...st[key],[campo]:v}})); };
 
     // help desk
@@ -4793,7 +4987,7 @@ class Component extends DCLogic {
 
     return {
       sessionIni: ini(me),
-      showModFin: navFin.length>0, showModHd: hdPerm!=="nenhum", showModRh: false, showModCom: comPerm!=="nenhum",
+      showModFin: navFin.length>0, showModHd: hdPerm!=="nenhum", showModRh: false, showModCom: comPerm!=="nenhum" || grPerm!=="nenhum",
       navFin, navHd, navRh, navCom,
       isModFin: mod==="financeiro", isModHd: mod==="helpdesk", isModRh: mod==="rh",
       crumbModulo: mod==="financeiro"?"Financeiro":mod==="comercial"?"Comercial":mod==="helpdesk"?"Help desk":"RH / Pessoas",
@@ -5488,7 +5682,7 @@ class Component extends DCLogic {
   }
   renderVals(){
     if((this.state.units[this.state.opIndex]||{}).ativo===false && !this._guardOp){ this._guardOp = true; setTimeout(()=>{ this._guardOp = false; this.garantirOpAtiva(); }, 0); }
-    const d = this.renderValsDre(); return {...d, ...this.portalVals(d), ...this.comVals(), ...this.impVals(), ...this.confVals(), ...this.fdVals(), ...this.fcVals(), ...this.cpVals(), ...this.previaVals(), versaoTexto: "v" + VERSAO_SISTEMA + " · " + VERSAO_DATA.split("-").reverse().join("/"), versaoCurta: "v" + VERSAO_SISTEMA, dreAviso: this.state.dreAviso || "", showFinTopo: !["conferencia","fatdiario","fluxocaixa"].includes(this.viewEfetiva())}; }
+    const d = this.renderValsDre(); return {...d, ...this.portalVals(d), ...this.comVals(), ...this.impVals(), ...this.confVals(), ...this.fdVals(), ...this.grVals(), ...this.fcVals(), ...this.cpVals(), ...this.previaVals(), versaoTexto: "v" + VERSAO_SISTEMA + " · " + VERSAO_DATA.split("-").reverse().join("/"), versaoCurta: "v" + VERSAO_SISTEMA, dreAviso: this.state.dreAviso || "", showFinTopo: !["conferencia","fatdiario","fluxocaixa"].includes(this.viewEfetiva())}; }
   // ---------- Financeiro: faturamento diário ----------
   fdEmpresa(){ return FD_EMPRESAS.find(e=>e.id===this.state.fdEmp) || FD_EMPRESAS[0]; }
   fdLocal(){ try{ return JSON.parse(localStorage.getItem(LS_FD)||"{}") || {}; }catch(e){ return {}; } }
@@ -5602,6 +5796,169 @@ class Component extends DCLogic {
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fazer);
   }
   fdBaixarBlob(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  // ---------- Comercial › Calendário de grupos ----------
+  grLocal(){ return lerJSON(LS_GRUPOS, {grupos:[], emissores:[]}); }
+  grGravarLocal(grLista, grEmissores){ try{ localStorage.setItem(LS_GRUPOS, JSON.stringify({grupos:grLista, emissores:grEmissores})); }catch(e){} }
+  grCarregar(){
+    if(!API_BASE_URL){ const l = this.grLocal(); this.setState({grLista:l.grupos||[], grEmissores:l.emissores||[], grCarregado:true, grEmailAtivo:false}); return; }
+    apiFetch("/api/grupos").then(r=>{ if(!r) return; this.setState({grLista:r.grupos||[], grEmissores:r.emissores||[], grEmailAtivo:!!r.emailAtivo, grCopia:r.copia||0, grCarregado:true, grErro:""}); })
+      .catch(e=>this.setState({grCarregado:true, grErro: /404/.test(e.message) ? "O servidor ainda não tem o módulo de grupos: publique o server.js e o grupos.js novos." : "Não foi possível carregar os grupos ("+e.message+")."}));
+  }
+  grImportar(file){
+    if(!file) return;
+    if(!/^image\//.test(file.type||"") && !/\.(png|jpe?g|webp|bmp)$/i.test(file.name||"")){ this.setState({grErro:"Envie o print como imagem (PNG ou JPG)."}); return; }
+    this.setState({grLendo:true, grProg:0, grErro:"", grMsg:""});
+    lerPrintReserva(file, p=>this.setState({grProg:p})).then(r=>{
+      const f = grDoPrint(r);
+      const faltam = [!f.localizador && "localizador", !f.prazoData && "prazo", !f.origem && "trechos"].filter(Boolean);
+      const ja = f.localizador && this.state.grLista.find(g=>g.localizador===f.localizador);
+      const form = ja ? {...ja, ...Object.fromEntries(Object.entries(f).filter(([k,v])=>v && !(Array.isArray(v) && !v.length) && k!=="emissorId" && k!=="obs"))} : f;
+      this.setState({grLendo:false, grForm:{...form, valorTxt: form.valor ? formatMoeda(form.valor).replace(/^R\$\s?/,"") : ""},
+        grMsg: faltam.length ? "" : "Print lido. Confira os campos, escolha o emissor e salve.",
+        grErro: faltam.length ? "Não consegui ler: "+faltam.join(", ")+". Preencha à mão antes de salvar." : "",
+        grAvisoForm: ja ? "Este localizador já está cadastrado: salvar atualiza o grupo existente." : ""});
+    }).catch(e=>this.setState({grLendo:false, grErro:e.message || "Não foi possível ler o print."}));
+  }
+  grCampo(k, v){ this.setState(st=>({grForm:{...st.grForm, [k]:v}})); }
+  async grSalvar(){
+    const f = this.state.grForm; if(!f || this.state.grSalvando) return;
+    const dados = {...f, localizador:String(f.localizador||"").trim().toUpperCase(), valor: f.valorTxt!=null ? (numBR(f.valorTxt)||0) : (f.valor||0)};
+    delete dados.valorTxt;
+    if(!dados.localizador && !dados.prazoData){ this.setState({grErro:"Informe pelo menos o localizador e o prazo."}); return; }
+    if(!dados.prazoData){ this.setState({grErro:"Informe o prazo para pagamento: é ele que vai para o calendário."}); return; }
+    this.setState({grSalvando:true, grErro:""});
+    try{
+      let salvo;
+      if(API_BASE_URL) salvo = await apiFetch(dados.id ? "/api/grupos/"+dados.id : "/api/grupos", {method: dados.id ? "PATCH" : "POST", body:JSON.stringify(dados)});
+      else salvo = {status:"pendente", avisos:{}, ...dados, id: dados.id || Date.now()};
+      const lista = this.state.grLista.filter(g=>g.id!==salvo.id).concat([salvo]);
+      if(!API_BASE_URL) this.grGravarLocal(lista, this.state.grEmissores);
+      this.logAudit(dados.id ? "Editou grupo" : "Cadastrou grupo", salvo.localizador+" · prazo "+grDataBR(salvo.prazoData));
+      this.setState({grLista:lista, grForm:null, grSalvando:false, grAvisoForm:"", grMes: (salvo.prazoData||"").slice(0,7) || this.state.grMes,
+        grMsg:"Grupo "+salvo.localizador+" salvo. Prazo "+grDataBR(salvo.prazoData)+(salvo.emissorId ? "" : " · sem emissor: escolha um para receber os avisos.")});
+    }catch(e){ this.setState({grSalvando:false, grErro:"Não foi possível salvar ("+e.message+")."}); }
+  }
+  async grAtualizar(g, patch, msg){
+    try{
+      let salvo = {...g, ...patch};
+      if(patch.status==="pago") salvo.pagoEm = new Date().toISOString();
+      if(API_BASE_URL) salvo = await apiFetch("/api/grupos/"+g.id, {method:"PATCH", body:JSON.stringify(patch)});
+      const lista = this.state.grLista.map(x=>x.id===g.id ? salvo : x);
+      if(!API_BASE_URL) this.grGravarLocal(lista, this.state.grEmissores);
+      this.setState({grLista:lista, grErro:"", grMsg: msg || ""});
+    }catch(e){ this.setState({grErro:"Não foi possível atualizar o grupo ("+e.message+")."}); }
+  }
+  async grExcluir(g){
+    if(!confirm("Excluir o grupo "+(g.localizador||"")+" do calendário?")) return;
+    try{
+      if(API_BASE_URL) await apiFetch("/api/grupos/"+g.id, {method:"DELETE"});
+      const lista = this.state.grLista.filter(x=>x.id!==g.id);
+      if(!API_BASE_URL) this.grGravarLocal(lista, this.state.grEmissores);
+      this.setState({grLista:lista, grMsg:"Grupo "+(g.localizador||"")+" excluído.", grForm: this.state.grForm && this.state.grForm.id===g.id ? null : this.state.grForm});
+    }catch(e){ this.setState({grErro:"Não foi possível excluir ("+e.message+")."}); }
+  }
+  async grEmailAgora(g){
+    try{ await apiFetch("/api/grupos/"+g.id+"/aviso", {method:"POST"}); this.setState({grMsg:"E-mail do grupo "+g.localizador+" enviado.", grErro:""}); }
+    catch(e){ this.setState({grErro:"O e-mail não foi enviado ("+e.message+"). Confira o e-mail do emissor e o SMTP no servidor."}); }
+  }
+  grEmCampo(id, k, v){ this.setState(st=>({grEmissores:st.grEmissores.map(e=>e.id===id ? {...e, [k]:v, _sujo:true} : e)})); }
+  async grEmSalvar(id, extra){
+    const e0 = this.state.grEmissores.find(e=>e.id===id); if(!e0 || (!e0._sujo && !extra)) return;
+    const e = {...e0, ...(extra||{})};
+    if(!String(e.nome||"").trim()) return;
+    try{
+      let salvo = {...e};
+      if(API_BASE_URL) salvo = await apiFetch(String(id).startsWith("n") ? "/api/grupos/emissores" : "/api/grupos/emissores/"+id,
+        {method: String(id).startsWith("n") ? "POST" : "PATCH", body:JSON.stringify({nome:e.nome, email:e.email, whatsapp:e.whatsapp, ativo:e.ativo!==false})});
+      else if(String(id).startsWith("n")) salvo.id = Date.now();
+      delete salvo._sujo;
+      const lista = this.state.grEmissores.map(x=>x.id===id ? salvo : x);
+      if(!API_BASE_URL) this.grGravarLocal(this.state.grLista, lista);
+      this.setState({grEmissores:lista, grErro:""});
+    }catch(err){ this.setState({grErro:"Não foi possível salvar o emissor ("+err.message+")."}); }
+  }
+  grVals(){
+    const s = this.state;
+    if(this.moduloEfetivo()!=="comercial" || this.comSubAtual()!=="grupos") return {isGr:false};
+    if(!s.grCarregado && !this._grPedido){ this._grPedido = true; setTimeout(()=>this.grCarregar(), 0); }
+    const pode = this.permAba("grupos")==="editar";
+    const hoje = new Date(Date.now() - 3*3600e3).toISOString().slice(0,10);
+    const ems = s.grEmissores||[], emDe = id=>ems.find(e=>String(e.id)===String(id));
+    const emissorOps = [{value:"", label:"— escolher emissor —"}].concat(ems.filter(e=>e.ativo!==false && !String(e.id).startsWith("n")).map(e=>({value:String(e.id), label:e.nome})));
+    const ativos = s.grLista.filter(g=>g.status!=="cancelado");
+    // Calendário do mês
+    const [ano, mes] = s.grMes.split("-").map(Number);
+    const ini = new Date(Date.UTC(ano, mes-1, 1)), ndias = new Date(Date.UTC(ano, mes, 0)).getUTCDate(), off = ini.getUTCDay();
+    const dias = [];
+    for(let i=0; i<off; i++) dias.push({n:"", itens:[], bg:"#FBFCFE", cor:"#94A3B8", peso:600});
+    let qMes = 0, vMes = 0;
+    for(let d=1; d<=ndias; d++){
+      const iso = s.grMes+"-"+String(d).padStart(2,"0");
+      const doDia = ativos.filter(g=>g.prazoData===iso).sort((a,b)=>(a.prazoHora||"").localeCompare(b.prazoHora||""));
+      doDia.forEach(g=>{ if(g.status!=="pago"){ qMes++; vMes += Number(g.valor)||0; } });
+      dias.push({n:String(d), bg: iso===hoje ? "#EFF4FF" : "#fff", cor: iso===hoje ? "#1D4ED8" : "#374151", peso: iso===hoje ? 800 : 600,
+        itens: doDia.map(g=>{ const st = grSituacao(g, hoje); const cod = (g.origem.match(/\(([A-Z]{3})\)/)||[])[1], cod2 = (g.destino.match(/\(([A-Z]{3})\)/)||[])[1];
+          return {label:(g.localizador||"—")+(cod&&cod2 ? " "+cod+"→"+cod2 : ""), titulo:(g.localizador||"")+" · "+g.origem+" → "+g.destino+" · "+st.txt+(g.valor?" · "+formatMoeda(g.valor):""),
+            bg:st.bg, cor:st.cor, borda:st.borda, onClick:()=>this.setState({grForm:{...g, valorTxt: g.valor ? formatMoeda(g.valor).replace(/^R\$\s?/,"") : ""}, grAvisoForm:"", grErro:"", grMsg:""})}; })});
+    }
+    while(dias.length%7) dias.push({n:"", itens:[], bg:"#FBFCFE", cor:"#94A3B8", peso:600});
+    const mudaMes = k=>{ const d = new Date(Date.UTC(ano, mes-1+k, 1)); this.setState({grMes:d.toISOString().slice(0,7)}); };
+    // Lista
+    const filtro = s.grFiltro;
+    let lista = s.grLista.filter(g=>filtro==="todos" ? true : filtro==="pagos" ? g.status==="pago" : g.status==="pendente");
+    lista.sort((a,b)=>(a.prazoData||"9999").localeCompare(b.prazoData||"9999") || (a.prazoHora||"").localeCompare(b.prazoHora||""));
+    if(filtro==="pagos") lista.reverse();
+    const AV = {d3:"3 dias", d1:"1 dia", d0:"no dia"};
+    const itens = lista.map(g=>{
+      const st = grSituacao(g, hoje), em = emDe(g.emissorId);
+      const env = Object.entries(g.avisos||{}).filter(([k,v])=>v && v!=="pulado").map(([k])=>AV[k]).filter(Boolean);
+      const msg = grMensagem(g, em);
+      return {localizador:g.localizador||"—", sitTxt:st.txt, sitCor:st.cor, sitBg:st.bg, sitBorda:st.borda,
+        rota:(g.origem||"—")+" → "+(g.destino||"—")+(g.cia ? " · "+g.cia : ""),
+        datas:"Ida "+(grDataBR(g.ida)||"—")+(g.volta ? " · Volta "+grDataBR(g.volta) : "")+(g.obs ? " · "+g.obs : ""),
+        avisosTxt: g.status!=="pendente" ? (g.status==="pago" && g.pagoEm ? "Pago em "+new Date(g.pagoEm).toLocaleDateString("pt-BR") : "") : env.length ? "E-mail enviado: "+env.join(", ") : (em && em.email && s.grEmailAtivo ? "Avisos por e-mail: 3 dias, 1 dia e no dia" : ""),
+        prazo: (grDataBR(g.prazoData)||"—")+(g.prazoHora ? " · "+g.prazoHora : ""), valor: g.valor ? formatMoeda(g.valor) : "",
+        emissorId: g.emissorId ? String(g.emissorId) : "", emBorda: g.emissorId ? "#D8DFEE" : "#FDA29B", travado: !pode,
+        onEmissor:(e)=>{ const v = e.target.value; const nome = (emDe(v)||{}).nome; this.grAtualizar(g, {emissorId: v ? +v || v : ""}, v ? "Emissor de "+g.localizador+": "+nome+"." : ""); },
+        temWhats: !!(em && em.whatsapp) && g.status==="pendente", whatsUrl: em && em.whatsapp ? grWhatsUrl(em.whatsapp, msg) : "",
+        podeEmail: pode && s.grEmailAtivo && !!(em && em.email) && g.status==="pendente", onEmail:()=>this.grEmailAgora(g),
+        pagoTxt: g.status==="pago" ? "Reabrir" : "Marcar pago", pagoBg: g.status==="pago" ? "#fff" : "#ECFDF3", pagoBorda: g.status==="pago" ? "#D8DFEE" : "#ABEFC6", pagoCor: g.status==="pago" ? "#374151" : "#027A48",
+        onPago:()=>this.grAtualizar(g, {status: g.status==="pago" ? "pendente" : "pago"}, g.status==="pago" ? "Grupo "+g.localizador+" reaberto." : "Grupo "+g.localizador+" marcado como pago: os avisos param."),
+        onEditar:()=>this.setState({grForm:{...g, valorTxt: g.valor ? formatMoeda(g.valor).replace(/^R\$\s?/,"") : ""}, grAvisoForm:"", grErro:"", grMsg:""}),
+        onExcluir:()=>this.grExcluir(g)};
+    });
+    const nPend = s.grLista.filter(g=>g.status==="pendente").length, nPago = s.grLista.filter(g=>g.status==="pago").length;
+    const f = s.grForm;
+    const set = k=>(e)=>this.grCampo(k, e.target.value);
+    const grF = f ? {localizador:f.localizador||"", prazoData:f.prazoData||"", prazoHora:f.prazoHora||"", origem:f.origem||"", destino:f.destino||"", ida:f.ida||"", volta:f.volta||"",
+      valorTxt: f.valorTxt!=null ? f.valorTxt : "", emissorId: f.emissorId ? String(f.emissorId) : "", statusReserva:f.statusReserva||"", obs:f.obs||"",
+      onLocalizador:set("localizador"), onPrazoData:set("prazoData"), onPrazoHora:set("prazoHora"), onOrigem:set("origem"), onDestino:set("destino"), onIda:set("ida"), onVolta:set("volta"),
+      onValor:set("valorTxt"), onEmissor:set("emissorId"), onStatusReserva:set("statusReserva"), onObs:set("obs"),
+      temTrechos: !!(f.trechos && f.trechos.length),
+      trechos:(f.trechos||[]).map(t=>({voo:(t.cia||"")+" "+(t.voo||""), rota:(t.origem||"")+" ("+(t.origemCod||"")+") → "+(t.destino||"")+" ("+(t.destinoCod||"")+")", quando:grDataBR(t.data)+(t.partida?" · "+t.partida:"")+(t.chegada?" – "+t.chegada:"")}))} : {};
+    const emailTxt = !API_BASE_URL ? "Pré-visualização: os grupos ficam só neste navegador e o e-mail automático não é enviado."
+      : s.grEmailAtivo ? "E-mail automático ligado"+(s.grCopia ? " · com cópia para "+s.grCopia+" endereço(s)" : "")+"."
+      : "E-mail automático desligado: falta configurar o SMTP no servidor (Render). O WhatsApp funciona normalmente.";
+    return {isGr:true, grPode:pode, grErro:s.grErro, grMsg:s.grMsg,
+      grEmailTxt:emailTxt, grEmailCor: s.grEmailAtivo ? "#047857" : "#B54708",
+      grBotaoImg: s.grLendo ? "Lendo o print… "+(s.grProg||0)+"%" : "Enviar print da reserva",
+      grOnArquivo:(e)=>{ const fl = e.target.files && e.target.files[0]; e.target.value = ""; this.grImportar(fl); },
+      grOnColar:(e)=>{ const it = Array.from((e.clipboardData||{}).items||[]).find(i=>/^image\//.test(i.type)); if(!it){ this.setState({grErro:"Não há imagem na área de transferência. Tire o print (Win+Shift+S) e cole aqui."}); return; } e.preventDefault(); this.grImportar(it.getAsFile()); },
+      grNovoManual:()=>this.setState({grForm:{localizador:"", prazoData:"", prazoHora:"", origem:"", destino:"", ida:"", volta:"", valorTxt:"", emissorId:"", statusReserva:"", obs:"", trechos:[]}, grAvisoForm:"", grErro:"", grMsg:""}),
+      grTemForm:!!f, grF, grFormTitulo: f && f.id ? "Editar grupo "+(f.localizador||"") : "Novo grupo", grFormAviso: s.grAvisoForm||"",
+      grEmissorOps:emissorOps, grSalvar:()=>this.grSalvar(), grSalvando:!!s.grSalvando, grSalvarTxt: s.grSalvando ? "Salvando…" : "Salvar no calendário",
+      grCancelar:()=>this.setState({grForm:null, grAvisoForm:"", grErro:""}),
+      grMesTitulo: MESES[mes-1]+" "+ano, grMesAnt:()=>mudaMes(-1), grMesProx:()=>mudaMes(1), grMesHoje:()=>this.setState({grMes:hoje.slice(0,7)}),
+      grMesResumo: qMes ? qMes+(qMes>1?" pagamentos":" pagamento")+" a fazer no mês · "+formatMoeda(vMes) : "Nenhum pagamento pendente no mês",
+      grSemana:["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"], grDias:dias,
+      grFiltros:[["pendentes","A pagar ("+nPend+")"],["pagos","Pagos ("+nPago+")"],["todos","Todos"]].map(([id,label])=>({label, bg: filtro===id ? "#fff" : "transparent", fg: filtro===id ? "#1D4ED8" : "#475569", onClick:()=>this.setState({grFiltro:id})})),
+      grItens:itens, grVazio:!itens.length, grVazioTxt: !s.grCarregado ? "Carregando…" : filtro==="pagos" ? "Nenhum grupo pago ainda." : "Nenhum grupo a pagar. Envie o print de uma reserva para começar.",
+      grEmissores: ems.map(e=>({nome:e.nome||"", email:e.email||"", whatsapp:e.whatsapp||"", travado:!pode, opac: e.ativo===false ? .55 : 1, ativoTxt: e.ativo===false ? "Reativar" : "Desativar",
+        onNome:(ev)=>this.grEmCampo(e.id,"nome",ev.target.value), onEmail:(ev)=>this.grEmCampo(e.id,"email",ev.target.value), onWhats:(ev)=>this.grEmCampo(e.id,"whatsapp",ev.target.value),
+        onSalvar:()=>this.grEmSalvar(e.id), onAtivo:()=>this.grEmSalvar(e.id, {ativo: e.ativo===false})})),
+      grEmNovo:()=>this.setState(st=>({grEmissores:st.grEmissores.concat([{id:"n"+Date.now(), nome:"", email:"", whatsapp:"", ativo:true}])})),
+    };
+  }
   fdVals(){
     const s = this.state;
     if(this.moduloEfetivo()!=="financeiro" || this.viewEfetiva()!=="fatdiario") return {isFd:false};
@@ -5756,12 +6113,16 @@ class Component extends DCLogic {
         };
       });
       categories = CATEGORIES.map(cat=>{
-        const staticDefs = DETAIL_ROWS.filter(d=>d.cat===cat.key && (linhaDaOperacao(d, unit) || (!d.tipo && getVal(unit,d.id,s.year,s.month))));
+        // Sonho Azul: a partir de Novembro/2026 o faturamento e a receita ficam na Loja Recife (só as despesas continuam aqui).
+        const compOp = s.year+"-"+String(s.month+1).padStart(2,"0");
+        const sonhoUnificada = unit.name===SONHO_OPERACAO && compOp>=SONHO_DESDE && ["faturamento","receita","deducao"].includes(cat.key);
+        const staticDefs = DETAIL_ROWS.filter(d=>d.cat===cat.key && (linhaDaOperacao(d, unit) || (!d.tipo && getVal(unit,d.id,s.year,s.month))))
+          .filter(d=>!sonhoUnificada || getVal(unit,d.id,s.year,s.month));
         const mkRow = (id,label,isCustom)=>{
           const lockKey = `${unit.name}:${id}`;
           const lock = s.locks[lockKey];
           const lockedByOther = lock && lock.user!==myEmail && (Date.now()-lock.ts<8000);
-          return {
+          return {ehLinha:true, ehSub:false,
             label, value:formatMoeda(getVal(unit,id,s.year,s.month)), isCustom,
             onChange:(e)=>this.updateValue(s.opIndex,id,e.target.value),
             onKeyDown:(e)=>this.handleMoneyKeyDown(s.opIndex,id,e),
@@ -5772,6 +6133,14 @@ class Component extends DCLogic {
           };
         };
         const rows = staticDefs.map(d=>mkRow(d.id,d.label,false));
+        // Loja Recife: subtotal da loja e da Sonho Azul em Faturamento e Receita.
+        const iSonho = staticDefs.findIndex(d=>d.grupo==="sonho");
+        if(iSonho>=0 && (cat.key==="faturamento" || cat.key==="receita")){
+          const soma = f=>staticDefs.filter(f).reduce((t,d)=>t+getVal(unit,d.id,s.year,s.month),0);
+          const sub = (label, v, cor, fundo)=>({ehLinha:false, ehSub:true, label, value:formatMoeda(v), cor, fundo});
+          rows.splice(iSonho, 0, sub("Subtotal Azul Viagens Shopping Recife", soma(d=>d.grupo!=="sonho"), "#1D4ED8", "#EFF4FF"));
+          rows.push(sub("Subtotal Sonho Azul", soma(d=>d.grupo==="sonho"), "#0369A1", "#E0F2FE"));
+        }
         if(cat.key==="passivo") for(const cr of getPeriodCredores(unit,s.year,s.month)) rows.push(mkRow(cr.id,cr.label,true));
         if(cat.key==="outras_despesas") for(const it of getPeriodOutras(unit,s.year,s.month)) rows.push(mkRow(it.id,it.label,true));
         return {key:cat.key, label:cat.label, isPassivo: cat.key==="passivo", isOutras: cat.key==="outras_despesas", rows};
