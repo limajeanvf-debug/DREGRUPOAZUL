@@ -32,7 +32,7 @@ function totalDebts(debts, year, month){
 }
 function catSum(cat, unit, year, month){
   let s = 0;
-  for(const r of DETAIL_ROWS) if(r.cat===cat && (!r.tipo || r.tipo===unit.tipo)) s += getVal(unit,r.id,year,month);
+  for(const r of DETAIL_ROWS) if(r.cat===cat && (!r.tipo || r.tipo===unit.tipo) && (!r.loja || r.loja===unit.name)) s += getVal(unit,r.id,year,month);
   if(cat==="passivo") for(const cr of getPeriodCredores(unit,year,month)) s += getVal(unit,cr.id,year,month);
   if(cat==="outras_despesas") for(const it of getPeriodOutras(unit,year,month)) s += getVal(unit,it.id,year,month);
   return s;

@@ -2,7 +2,7 @@
 // Carregado como script comum antes do componente (ver <head> do Sistema Grupo Azul.dc.html).
 // Versão do sistema, mostrada no menu lateral e na tela de login. Atualize a cada deploy:
 // 1º número = mudança grande, 2º = tela ou recurso novo, 3º = correção. A data é a do deploy (aaaa-mm-dd).
-const VERSAO_SISTEMA = "1.6.0", VERSAO_DATA = "2026-12-09";
+const VERSAO_SISTEMA = "1.8.0", VERSAO_DATA = "2026-12-10";
 const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
 // De 2025 até o ano que vem: a competência vigente sempre existe na lista de anos.
 const YEARS = Array.from({length: Math.max(3, new Date().getFullYear() - 2025 + 2)}, (_,i)=>2025+i);
@@ -31,6 +31,11 @@ const DETAIL_ROWS = [
 {id:"fat_consolidadoras",label:"Faturamento Consolidação",cat:"faturamento",tipo:"turismo"},
 {id:"fat_arranjos",label:"Faturamento Venda de Arranjos",cat:"faturamento",tipo:"arranjos"},
 {id:"fat_outros",label:"Faturamento Outros Serviços",cat:"faturamento",tipo:"turismo"},
+// Sonho Azul unificada na Loja Recife (a partir de Novembro/2026): faturamento e receita da Sonho em linhas próprias.
+{id:"fat_sonho_pacote",label:"Sonho Azul · Faturamento Pacote Azul Viagens",cat:"faturamento",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"fat_sonho_aereo",label:"Sonho Azul · Faturamento Aéreo Azul Linhas",cat:"faturamento",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"fat_sonho_consol",label:"Sonho Azul · Faturamento Consolidação",cat:"faturamento",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"fat_sonho_outros",label:"Sonho Azul · Faturamento Outros Serviços",cat:"faturamento",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
 
 {id:"rec_pacote",label:"Receita Venda de Pacote",cat:"receita",tipo:"turismo"},
 {id:"rec_aereo",label:"Receita Venda de Aéreo Azul Linhas",cat:"receita",tipo:"turismo"},
@@ -40,6 +45,14 @@ const DETAIL_ROWS = [
 {id:"rec_inc_ac",label:"Incentivo Ação Comercial",cat:"receita",tipo:"turismo"},
 {id:"rec_outros",label:"Receita Outros",cat:"receita",tipo:"turismo"},
 {id:"rec_markup",label:"Mark-up",cat:"receita",tipo:"turismo"},
+{id:"rec_sonho_pacote",label:"Sonho Azul · Receita Venda de Pacote",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_aereo",label:"Sonho Azul · Receita Aéreo Azul Linhas",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_inc_av",label:"Sonho Azul · Incentivo Azul Viagens",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_inc_al",label:"Sonho Azul · Incentivo Azul Linhas",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_ancil",label:"Sonho Azul · Receita de Consolidação",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_inc_ac",label:"Sonho Azul · Incentivo Ação Comercial",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_outros",label:"Sonho Azul · Receita Outros",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
+{id:"rec_sonho_markup",label:"Sonho Azul · Mark-up",cat:"receita",tipo:"turismo",loja:"Loja Azul Viagens Shopping Recife",grupo:"sonho"},
 {id:"rec_arranjos",label:"Receita Venda de Arranjos",cat:"receita",tipo:"arranjos"},
 
 {id:"ded_imp",label:"Imposto sobre as Vendas",cat:"deducao"},
@@ -107,6 +120,7 @@ const OCUPACAO_RESTRITA = {
 };
 function linhaDaOperacao(d, unit){
   if(d.tipo && d.tipo!==unit.tipo) return false;
+  if(d.loja && d.loja!==unit.name) return false;
   const r = OCUPACAO_RESTRITA[unit.name];
   return !(r && d.cat==="ocupacao" && !r.includes(d.id));
 }
@@ -147,10 +161,10 @@ const LS_ADM = "dreAzul_faturas_adm_v1";
 const LS_CPROJ = "grupoAzul_cartao_projecao_v1";
 const LS_OPS_INATIVAS = "grupoAzul_operacoes_inativas_v1";
 const ABAS_PERM = [{id:"operacao",label:"Por operação"},{id:"consolidacao",label:"Consolidação"},{id:"balanco",label:"Balanço"},{id:"passivo",label:"Passivo"},{id:"faturas",label:"Faturas"},{id:"contasadm",label:"Contas Administrativas"},{id:"importacao",label:"Importar relatórios"},{id:"conferencia",label:"Conferência de fatura"},{id:"fatdiario",label:"Faturamento diário"}];
-const MODS_PERM = [{id:"comercial",label:"Comercial"},{id:"helpdesk",label:"Help desk"}];
+const MODS_PERM = [{id:"comercial",label:"Comercial"},{id:"grupos",label:"Calendário de grupos"},{id:"helpdesk",label:"Help desk"}];
 const PERM_PADRAO_MOD = {helpdesk:"ver", rh:"nenhum", comercial:"nenhum"};
-function permsPadrao(role){ const n = role==="leitor" ? "ver" : "editar"; const o={}; ABAS_PERM.forEach(a=>o[a.id]=n); Object.assign(o, PERM_PADRAO_MOD); return o; }
-function mkPerfil(dre, hd, rh, com){ const o={}; ABAS_PERM.forEach(a=>o[a.id]=dre); o.helpdesk=hd; o.rh=rh; o.comercial=com||"nenhum"; return o; }
+function permsPadrao(role){ const n = role==="leitor" ? "ver" : "editar"; const o={}; ABAS_PERM.forEach(a=>o[a.id]=n); o.grupos=n; Object.assign(o, PERM_PADRAO_MOD); return o; }
+function mkPerfil(dre, hd, rh, com){ const o={}; ABAS_PERM.forEach(a=>o[a.id]=dre); o.grupos=dre; o.helpdesk=hd; o.rh=rh; o.comercial=com||"nenhum"; return o; }
 const PERFIS_PRONTOS = {
   "Financeiro": mkPerfil("editar","ver","nenhum"),
   "Financeiro (somente leitura)": mkPerfil("ver","ver","nenhum"),
@@ -165,3 +179,9 @@ const LS_HD = "grupoAzul_helpdesk_v1", LS_RH = "grupoAzul_rh_v1";
 const LS_COM = "grupoAzul_comercial_v1", LS_IMP_MAP = "dreAzul_import_map_v1", LS_IMP_COLAB = "dreAzul_import_colab_v1";
 // Extratos já lançados no DRE (sem servidor): impressões digitais dos lançamentos e lotes para desfazer.
 const LS_EXT_LANC = "dreAzul_extrato_lancados_v1";
+
+// Sonho Azul dentro da Loja Recife: linha de Recife → linha equivalente da Sonho (importação de faturamento).
+const SONHO_OPERACAO = "Sonho Azul", SONHO_DESTINO = "Loja Azul Viagens Shopping Recife", SONHO_DESDE = "2026-11";
+const SONHO_LINHA = {fat_pacote:"fat_sonho_pacote", fat_aereo:"fat_sonho_aereo", fat_consolidadoras:"fat_sonho_consol", fat_outros:"fat_sonho_outros",
+  rec_pacote:"rec_sonho_pacote", rec_aereo:"rec_sonho_aereo", rec_inc_av:"rec_sonho_inc_av", rec_inc_al:"rec_sonho_inc_al", rec_ancil:"rec_sonho_ancil",
+  rec_inc_ac:"rec_sonho_inc_ac", rec_outros:"rec_sonho_outros", rec_markup:"rec_sonho_markup"};
