@@ -87,3 +87,10 @@ function cumulativeLucro(unit, year, month){
   }
   return total;
 }
+// Valor curto para rótulos de gráfico: R$ 12,3 mil · R$ 1,2 mi.
+function formatBRLCurto(v){
+  const a = Math.abs(v||0), s = v<0 ? "-" : "";
+  if(a>=1e6) return s+"R$ "+(a/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mi";
+  if(a>=1e3) return s+"R$ "+(a/1e3).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil";
+  return s+"R$ "+Math.round(a);
+}
