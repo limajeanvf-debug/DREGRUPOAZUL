@@ -44,6 +44,9 @@ async function bootstrapSchema() {
       ['ocupacao', 'ocu_internet', 'Internet', null, 58],
       ['outras_despesas', 'out_publicidade', 'Publicidade', 'arranjos', 150],
       ['outras_despesas', 'out_royalties', 'Royalties', 'arranjos', 151],
+      // Linhas que o sistema já mostrava mas que nunca tinham sido criadas no banco.
+      ['receita', 'rec_arranjos', 'Receita Venda de Arranjos', 'arranjos', 152],
+      ['pessoal', 'pes_estag', 'Estagiários', null, 153],
       // Sonho Azul unificada na Loja Recife (desde 11/2026): faturamento e receita da Sonho em linhas próprias.
       ['faturamento', 'fat_sonho_pacote', 'Sonho Azul · Faturamento Pacote Azul Viagens', 'turismo', 201],
       ['faturamento', 'fat_sonho_aereo', 'Sonho Azul · Faturamento Aéreo Azul Linhas', 'turismo', 202],
@@ -196,6 +199,17 @@ async function bootstrapSchema() {
       fp TEXT PRIMARY KEY,
       lote_id INT NOT NULL REFERENCES dre.extrato_lotes(id) ON DELETE CASCADE
     )`);
+    await pool.query(`CREATE TABLE IF NOT EXISTS dre.lancamentos_comp (
+      id SERIAL PRIMARY KEY,
+      operacao_id INT NOT NULL,
+      categoria_id INT,
+      credor_manual_id INT,
+      mes INT NOT NULL, ano INT NOT NULL,
+      valor NUMERIC(14,2) NOT NULL DEFAULT 0,
+      atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
+      atualizado_por INT
+    )`);
+    await pool.query('CREATE INDEX IF NOT EXISTS lancamentos_comp_op_ano ON dre.lancamentos_comp (operacao_id, ano)');
     logger.info('schema cartoes/responsaveis/adm ok');
   } catch (e) {
     logger.error('bootstrapSchema cartoes falhou: ' + (e.message));
@@ -301,6 +315,8 @@ const comercial = require('./comercial')(app, { pool, permMin, logAudit });
 const fatDiario = require('./fatdiario')(app, { pool, permMin, logAudit });
 // Financeiro · Pagamento de grupos (calendário de prazos e avisos por e-mail), rotas em /api/grupos.
 const grupos = require('./grupos')(app, { pool, permMin, logAudit });
+// Comercial · Check-in (voos futuros, telefones e check-in feito), rotas em /api/checkin.
+require('./checkin')(app, { pool, permMin, logAudit });
 
 // ---------- auth middleware ----------
 function auth(requiredRoles) {
@@ -318,7 +334,7 @@ function auth(requiredRoles) {
 // ---------- permissões por aba ----------
 // nenhum = aba oculta · ver = somente leitura · editar = leitura e escrita.
 // Sem registro salvo, vale o papel: leitor → ver, usuario → editar. Admin sempre editar.
-const ABAS = ['operacao', 'consolidacao', 'balanco', 'passivo', 'faturas', 'contasadm', 'importacao', 'conferencia', 'fatdiario', 'grupos', 'helpdesk', 'rh', 'comercial'];
+const ABAS = ['operacao', 'consolidacao', 'balanco', 'passivo', 'faturas', 'contasadm', 'importacao', 'conferencia', 'fatdiario', 'grupos', 'checkin', 'helpdesk', 'rh', 'comercial'];
 // Módulos novos têm padrão próprio: todos abrem chamados; RH fica fechado até o admin liberar.
 const PADRAO_MOD = { helpdesk: 'ver', rh: 'nenhum', comercial: 'nenhum' };
 const RANK = { nenhum: 0, ver: 1, editar: 2 };
@@ -333,6 +349,7 @@ function permsDe(u) {
   if (u.role !== 'admin' && !NIVEIS.includes(p.contasadm)) out.contasadm = out.faturas;
   if (u.role !== 'admin' && !NIVEIS.includes(p.fatdiario)) out.fatdiario = out.operacao;
   if (u.role !== 'admin' && !NIVEIS.includes(p.grupos)) out.grupos = out.faturas;
+  if (u.role !== 'admin' && !NIVEIS.includes(p.checkin)) out.checkin = out.grupos;
   return out;
 }
 // Lê do banco a cada escrita: a mudança feita pelo admin vale sem novo login.
@@ -469,6 +486,21 @@ app.put('/api/lancamentos', perm(['operacao', 'consolidacao', 'balanco']), async
     );
   }
   await logAudit(req.user.id, 'Editou valor', `op=${operacaoId} cat=${categoriaId||credorManualId} ${mes}/${ano} → ${valor}`);
+  res.json({ ok: true });
+});
+
+// ---------- DRE por competência (custo do mês; o faturamento vem do DRE de caixa) ----------
+app.get('/api/lancamentos-comp', auth(), async (req, res) => {
+  const { rows } = await pool.query('SELECT operacao_id, categoria_id, mes, ano, valor FROM dre.lancamentos_comp WHERE ano=$1', [req.query.ano]);
+  res.json(rows);
+});
+app.put('/api/lancamentos-comp', perm(['operacao', 'consolidacao', 'balanco']), async (req, res) => {
+  const { operacaoId, categoriaId, mes, ano, valor } = req.body;
+  const params = [operacaoId, categoriaId, mes, ano, Number(valor) || 0, req.user.id];
+  const upd = await pool.query(`UPDATE dre.lancamentos_comp SET valor=$5, atualizado_em=now(), atualizado_por=$6
+    WHERE operacao_id=$1 AND categoria_id=$2 AND credor_manual_id IS NULL AND mes=$3 AND ano=$4`, params);
+  if (upd.rowCount === 0) await pool.query(`INSERT INTO dre.lancamentos_comp (operacao_id, categoria_id, mes, ano, valor, atualizado_por) VALUES ($1,$2,$3,$4,$5,$6)`, params);
+  await logAudit(req.user.id, 'Editou valor (competência)', `op=${operacaoId} cat=${categoriaId} ${mes}/${ano} → ${valor}`);
   res.json({ ok: true });
 });
 
@@ -674,12 +706,14 @@ async function admDreAlvo(db, loja, codigo, venc, valor) {
 async function admDreSomar(db, alvo, sinal, userId) {
   if (!alvo || !alvo.valor) return;
   const delta = sinal * alvo.valor;
+  // Regime: 'comp' = DRE por competência (contas administrativas novas); sem regime = DRE de caixa.
+  const tab = alvo.regime === 'comp' ? 'dre.lancamentos_comp' : 'dre.lancamentos';
   const upd = await db.query(
-    `UPDATE dre.lancamentos SET valor=valor+$6, atualizado_em=now(), atualizado_por=$7
+    `UPDATE ${tab} SET valor=valor+$6, atualizado_em=now(), atualizado_por=$7
       WHERE operacao_id=$1 AND categoria_id IS NOT DISTINCT FROM $2 AND credor_manual_id IS NOT DISTINCT FROM $3 AND mes=$4 AND ano=$5`,
     [alvo.opId, alvo.catId, null, alvo.mes, alvo.ano, delta, userId]);
   if (upd.rowCount === 0) {
-    await db.query(`INSERT INTO dre.lancamentos (operacao_id, categoria_id, credor_manual_id, mes, ano, valor, atualizado_por)
+    await db.query(`INSERT INTO ${tab} (operacao_id, categoria_id, credor_manual_id, mes, ano, valor, atualizado_por)
       VALUES ($1,$2,$3,$4,$5,$6,$7)`, [alvo.opId, alvo.catId, null, alvo.mes, alvo.ano, delta, userId]);
   }
 }
@@ -840,6 +874,7 @@ app.post('/api/faturas-adm', perm(['faturas', 'contasadm']), async (req, res) =>
   try {
     const row = await admTransacao(async db => {
       const alvo = await admDreAlvo(db, loja || '', dre, venc, valor);
+      if (alvo) alvo.regime = 'comp'; // contas novas vão para o DRE por competência
       const { rows } = await db.query(
         `INSERT INTO dre.faturas_adm (nome, tipo, loja, vencimento, valor, criado_por, dre, codigo)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
@@ -870,6 +905,8 @@ app.patch('/api/faturas-adm/:id', perm(['faturas', 'contasadm']), async (req, re
           valor: valor !== undefined ? (Number(valor) || 0) : Number(atual.valor),
         };
         const alvo = await admDreAlvo(db, novo.loja, req.body.dre, novo.venc, novo.valor);
+        // Conta antiga (lançada no caixa) continua no caixa; as demais vão para a competência.
+        if (alvo) alvo.regime = atual.dre ? (atual.dre.regime || 'caixa') : 'comp';
         if (atual.dre) await admDreSomar(db, atual.dre, -1, req.user.id);
         await admDreSomar(db, alvo, +1, req.user.id);
         const { rows } = await db.query(
@@ -939,6 +976,14 @@ app.get('/api/cartoes', auth(), async (req, res) => {
     `SELECT ${CHECK_OUT} FROM dre.cartao_checks k JOIN dre.cartoes c ON c.id=k.cartao_id
      WHERE k.competencia=$1::date ORDER BY k.vencimento, c.nome`, [comp]);
   res.json({ cartoes, checks });
+});
+
+// Histórico mês a mês (Faturas › Cartões mês a mês): valor de cada cartão por competência, últimos 24 meses.
+app.get('/api/cartoes/historico', permMin('faturas', 'ver'), async (req, res) => {
+  const { rows } = await pool.query(
+    `SELECT c.nome, to_char(k.competencia,'YYYY-MM') AS comp, k.valor, k.conferido FROM dre.cartao_checks k JOIN dre.cartoes c ON c.id=k.cartao_id
+     WHERE NOT k.removido AND k.competencia >= (date_trunc('month', now()) - interval '24 months') ORDER BY k.competencia, c.nome`);
+  res.json({ itens: rows.map(r => ({ nome: r.nome, comp: r.comp, valor: Number(r.valor) || 0, conferido: !!r.conferido })) });
 });
 
 app.post('/api/cartoes', perm('faturas'), async (req, res) => {
