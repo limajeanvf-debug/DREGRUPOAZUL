@@ -21,6 +21,7 @@
 <script src="js/fatdiario.js"></script>
 <script src="js/fatdiario-demo.js"></script>
 <script src="js/grupos.js"></script>
+<script src="js/checkin.js"></script>
 </head>
 <body>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1D4ED8"/><text x="50" y="62" font-family="Arial" font-size="34" font-weight="700" fill="#fff" text-anchor="middle">GA</text></svg></template>
@@ -480,6 +481,89 @@
         </div>
       </sc-if>
 
+      <sc-if value="{{ isComp }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:16px 20px;">
+            <div style="font-size:16px;font-weight:800;">DRE por competência</div>
+            <div style="font-size:13px;color:#1D4ED8;font-weight:700;margin-top:2px;">{{ compSub }}</div>
+            <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:760px;margin-top:4px;text-wrap:pretty;">O custo real do mês: as despesas entram no mês a que se referem (os boletos das Contas Administrativas caem aqui pelo vencimento). Faturamento, receita e deduções vêm do DRE de caixa. A Consolidação continua usando só o DRE de caixa. Ao lado de cada linha, o valor do caixa para comparar.</div>
+            <sc-if value="{{ compMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#B42318;margin-top:6px;">{{ compMsg }}</div></sc-if>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+            <sc-for list="{{ compKpis }}" as="k" hint-placeholder-count="4">
+              <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:12px 16px;"><div style="font-size:12px;color:#667085;">{{ k.label }}</div><div style="font-size:21px;font-weight:800;color:{{ k.cor }};">{{ k.comp }}</div><div style="font-size:11.5px;color:#94A3B8;">no caixa: {{ k.caixa }}</div></div>
+            </sc-for>
+          </div>
+          <sc-for list="{{ compCats }}" as="c" hint-placeholder-count="3">
+            <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow:hidden;">
+              <div style="display:flex;align-items:baseline;gap:10px;padding:11px 18px;background:#F8FAFC;border-bottom:1px solid #EEF1F6;">
+                <div style="font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;flex:1;">{{ c.label }} <span style="font-weight:600;text-transform:none;letter-spacing:0;color:#94A3B8;font-size:11.5px;">· {{ c.origem }}</span></div>
+                <div style="font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;">{{ c.totalTxt }}</div>
+              </div>
+              <div style="display:grid;grid-template-columns:minmax(0,1fr) 150px 120px;gap:10px;padding:6px 18px;font-size:10.5px;color:#94A3B8;font-weight:700;text-transform:uppercase;"><div>Linha</div><div style="text-align:right;">Competência</div><div style="text-align:right;">Caixa</div></div>
+              <sc-for list="{{ c.rows }}" as="r" hint-placeholder-count="4">
+                <div style="display:grid;grid-template-columns:minmax(0,1fr) 150px 120px;gap:10px;padding:5px 18px;border-top:1px solid #F4F6FB;align-items:center;font-size:13px;">
+                  <div style="min-width:0;">{{ r.label }}</div>
+                  <sc-if value="{{ r.editavel }}" hint-placeholder-val="{{ true }}"><input type="text" inputmode="decimal" value="{{ r.valor }}" sc-camel-on-change="{{ r.onChange }}" sc-camel-on-blur="{{ r.onBlur }}" sc-camel-on-focus="{{ r.onFocus }}" style="text-align:right;padding:6px 9px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;font-variant-numeric:tabular-nums;width:100%;box-sizing:border-box;"></sc-if>
+                  <sc-if value="{{ r.fixo }}" hint-placeholder-val="{{ false }}"><div style="text-align:right;font-variant-numeric:tabular-nums;color:#475569;padding:6px 0;">{{ r.valorTxt }}</div></sc-if>
+                  <div style="text-align:right;font-size:12px;color:{{ r.difCor }};font-variant-numeric:tabular-nums;">{{ r.caixaTxt }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isAn }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+            <div style="flex:1 1 300px;min-width:0;"><div style="font-size:16px;font-weight:800;">Análise e gráficos</div><div style="font-size:12.5px;color:#667085;">{{ anTitulo }}</div></div>
+            <sc-for list="{{ anRegimes }}" as="o" hint-placeholder-count="2"><button sc-camel-on-click="{{ o.onClick }}" style="border:1px solid {{ o.borda }};background:{{ o.bg }};color:{{ o.fg }};padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ o.label }}</button></sc-for>
+            <sc-for list="{{ anEscopos }}" as="o" hint-placeholder-count="2"><button sc-camel-on-click="{{ o.onClick }}" style="border:1px solid {{ o.borda }};background:{{ o.bg }};color:{{ o.fg }};padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ o.label }}</button></sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;">
+            <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;border-left:4px solid #16A34A;"><div style="font-size:13px;font-weight:800;color:#047857;margin-bottom:6px;">Pontos positivos</div>
+              <sc-for list="{{ anPos }}" as="t" hint-placeholder-count="3"><div style="font-size:12.5px;color:#374151;line-height:1.5;padding:3px 0;">✓ {{ t }}</div></sc-for></div>
+            <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;border-left:4px solid #DC2626;"><div style="font-size:13px;font-weight:800;color:#B42318;margin-bottom:6px;">Pontos de atenção</div>
+              <sc-for list="{{ anNeg }}" as="t" hint-placeholder-count="3"><div style="font-size:12.5px;color:#374151;line-height:1.5;padding:3px 0;">! {{ t }}</div></sc-for></div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;">
+            <sc-for list="{{ anGraficos }}" as="g" hint-placeholder-count="4">
+              <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;align-items:baseline;gap:8px;"><div style="font-size:13px;font-weight:800;flex:1;">{{ g.titulo }}</div><div style="font-size:12.5px;color:#475569;font-variant-numeric:tabular-nums;">mês atual {{ g.total }}</div></div>
+                <div style="display:flex;align-items:stretch;gap:4px;height:120px;">
+                  <sc-for list="{{ g.barras }}" as="b" hint-placeholder-count="12">
+                    <div title="{{ b.dica }}" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:default;">
+                      <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;"><div style="height:{{ b.alto }};background:{{ b.cor }};border-radius:4px 4px 0 0;min-height:1px;"></div></div>
+                      <sc-if value="{{ b.temNeg }}" hint-placeholder-val="{{ false }}"><div style="flex:1;border-top:1px solid #CBD5E1;"><div style="height:{{ b.baixo }};background:{{ b.cor }};border-radius:0 0 4px 4px;"></div></div></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="display:flex;gap:4px;border-top:1px solid #E2E8F0;padding-top:4px;">
+                  <sc-for list="{{ g.barras }}" as="b" hint-placeholder-count="12"><div style="flex:1;min-width:0;text-align:center;font-size:10px;color:#94A3B8;white-space:nowrap;overflow:hidden;">{{ b.mes }}</div></sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ anTemTop }}" hint-placeholder-val="{{ false }}">
+            <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-direction:column;gap:7px;">
+              <div style="font-size:13px;font-weight:800;">Maiores despesas do mês</div>
+              <sc-for list="{{ anTop }}" as="t" hint-placeholder-count="5">
+                <div style="display:grid;grid-template-columns:minmax(0,220px) 1fr 110px;gap:10px;align-items:center;font-size:12.5px;">
+                  <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ t.label }}</div>
+                  <div style="background:#F1F5F9;border-radius:4px;height:10px;"><div style="width:{{ t.larg }};height:10px;background:#D97706;border-radius:4px;"></div></div>
+                  <div style="text-align:right;font-variant-numeric:tabular-nums;">{{ t.valor }}</div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow:hidden;">
+            <div style="display:grid;grid-template-columns:90px repeat(5,minmax(0,1fr));gap:8px;padding:8px 18px;background:#F8FAFC;font-size:10.5px;font-weight:700;color:#6B7280;text-transform:uppercase;"><div>Mês</div><div style="text-align:right;">Faturamento</div><div style="text-align:right;">Receita líq.</div><div style="text-align:right;">Custo</div><div style="text-align:right;">Resultado</div><div style="text-align:right;">Margem</div></div>
+            <sc-for list="{{ anTabela }}" as="r" hint-placeholder-count="6">
+              <div style="display:grid;grid-template-columns:90px repeat(5,minmax(0,1fr));gap:8px;padding:6px 18px;border-top:1px solid #F1F4F9;font-size:12.5px;font-variant-numeric:tabular-nums;"><div>{{ r.mes }}</div><div style="text-align:right;">{{ r.fat }}</div><div style="text-align:right;">{{ r.rec }}</div><div style="text-align:right;">{{ r.custo }}</div><div style="text-align:right;color:{{ r.resCor }};font-weight:700;">{{ r.res }}</div><div style="text-align:right;">{{ r.mg }}</div></div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
       <sc-if value="{{ isImport }}" hint-placeholder-val="{{ false }}">
         <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:18px 22px;display:flex;flex-direction:column;gap:6px;">
           <div style="font-size:15px;font-weight:700;">Importar relatórios para o DRE</div>
@@ -577,7 +661,14 @@
               <div style="display:grid;grid-template-columns:minmax(0,1.3fr) 130px minmax(0,1.4fr);gap:12px;padding:7px 22px;border-top:1px solid #F1F4F9;align-items:center;font-size:13px;">
                 <div style="min-width:0;"><div style="overflow-wrap:anywhere;">{{ g.desc }}</div><div style="font-size:11.5px;color:#94A3B8;">{{ g.n }}</div></div>
                 <div style="text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:{{ g.valorCor }};white-space:nowrap;">{{ g.valorTxt }}</div>
+                <div style="display:flex;flex-direction:column;gap:4px;min-width:0;">
                 <input type="text" list="{{ g.dlId }}" value="{{ g.texto }}" sc-camel-on-change="{{ g.onBusca }}" sc-camel-on-blur="{{ g.onBuscaFim }}" sc-camel-on-focus="{{ g.onBuscaFoco }}" placeholder="Digite para buscar a linha do DRE…" autocomplete="off" aria-label="Linha do DRE para {{ g.desc }}" style="border:1px solid {{ g.bordaSel }};color:{{ g.corSel }};border-radius:8px;padding:7px 8px;font-size:12.5px;background:#fff;width:100%;min-width:0;box-sizing:border-box;">
+                <sc-if value="{{ g.temLoja }}" hint-placeholder-val="{{ false }}">
+                  <sc-raw-select value="{{ g.lojaSel }}" sc-camel-on-change="{{ g.onLoja }}" aria-label="Loja" style="border:1px solid #D8DFEE;border-radius:8px;padding:5px 8px;font-size:12px;background:#F8FAFC;width:100%;">
+                    <sc-for list="{{ g.lojaOps }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+                  </sc-raw-select>
+                </sc-if>
+                </div>
               </div>
               </sc-if>
             </sc-for>
@@ -1452,6 +1543,67 @@
           </sc-if>
           </sc-if>
 
+          <sc-if value="{{ isCm }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:14px;">
+              <sc-if value="{{ cmErro }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:8px;padding:9px 12px;">{{ cmErro }}</div></sc-if>
+              <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-direction:column;gap:6px;">
+                <div style="font-size:13px;font-weight:800;">Análise</div>
+                <sc-for list="{{ cmNotas }}" as="n" hint-placeholder-count="3"><div style="font-size:12.5px;line-height:1.5;color:{{ n.cor }};">• {{ n.txt }}</div></sc-for>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;">
+                <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="display:flex;align-items:baseline;gap:8px;"><div style="font-size:13px;font-weight:800;flex:1;">Faturas de cartão por mês (12 meses)</div><div style="font-size:12px;color:#475569;">média {{ cmMediaTxt }}</div></div>
+                  <div style="display:flex;align-items:stretch;gap:4px;height:120px;">
+                  <sc-for list="{{ cmBarras }}" as="b" hint-placeholder-count="12">
+                    <div title="{{ b.dica }}" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:default;">
+                      <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;"><div style="height:{{ b.alto }};background:{{ b.cor }};border-radius:4px 4px 0 0;min-height:1px;"></div></div>
+                      <sc-if value="{{ b.temNeg }}" hint-placeholder-val="{{ false }}"><div style="flex:1;border-top:1px solid #CBD5E1;"><div style="height:{{ b.baixo }};background:{{ b.cor }};border-radius:0 0 4px 4px;"></div></div></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="display:flex;gap:4px;border-top:1px solid #E2E8F0;padding-top:4px;">
+                  <sc-for list="{{ cmBarras }}" as="b" hint-placeholder-count="12"><div style="flex:1;min-width:0;text-align:center;font-size:10px;color:#94A3B8;white-space:nowrap;overflow:hidden;">{{ b.mes }}</div></sc-for>
+                </div>
+                </div>
+                <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-direction:column;gap:8px;">
+                  <div style="font-size:13px;font-weight:800;">Já comprometido: parcelas da agência nos próximos 6 meses</div>
+                  <div style="display:flex;align-items:stretch;gap:4px;height:120px;">
+                  <sc-for list="{{ cmFut }}" as="b" hint-placeholder-count="12">
+                    <div title="{{ b.dica }}" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:default;">
+                      <div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;"><div style="height:{{ b.alto }};background:{{ b.cor }};border-radius:4px 4px 0 0;min-height:1px;"></div></div>
+                      <sc-if value="{{ b.temNeg }}" hint-placeholder-val="{{ false }}"><div style="flex:1;border-top:1px solid #CBD5E1;"><div style="height:{{ b.baixo }};background:{{ b.cor }};border-radius:0 0 4px 4px;"></div></div></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="display:flex;gap:4px;border-top:1px solid #E2E8F0;padding-top:4px;">
+                  <sc-for list="{{ cmFut }}" as="b" hint-placeholder-count="12"><div style="flex:1;min-width:0;text-align:center;font-size:10px;color:#94A3B8;white-space:nowrap;overflow:hidden;">{{ b.mes }}</div></sc-for>
+                </div>
+                  <div style="display:flex;gap:4px;"><sc-for list="{{ cmFut }}" as="b" hint-placeholder-count="6"><div style="flex:1;text-align:center;font-size:10.5px;color:#475569;font-variant-numeric:tabular-nums;">{{ b.valor }}</div></sc-for></div>
+                </div>
+              </div>
+              <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow-x:auto;">
+                <div style="padding:12px 18px;font-size:13px;font-weight:800;">Valor de cada cartão por mês (Checklist de cartões)</div>
+                <sc-if value="{{ cmSemDados }}" hint-placeholder-val="{{ false }}"><div style="padding:0 18px 14px;font-size:12.5px;color:#667085;">Nenhum valor lançado no Checklist de cartões nos últimos 12 meses.</div></sc-if>
+                <table style="border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;min-width:100%;">
+                  <tr style="background:#F8FAFC;color:#6B7280;"><th style="text-align:left;padding:7px 12px 7px 18px;font-weight:700;">Cartão</th><sc-for list="{{ cmMeses }}" as="m" hint-placeholder-count="12"><th style="text-align:right;padding:7px 8px;font-weight:700;white-space:nowrap;">{{ m }}</th></sc-for><th style="text-align:right;padding:7px 8px;font-weight:800;">Total</th><th style="text-align:right;padding:7px 18px 7px 8px;font-weight:700;">%</th></tr>
+                  <sc-for list="{{ cmLinhas }}" as="l" hint-placeholder-count="4">
+                    <tr style="border-top:1px solid #F1F4F9;"><td style="padding:6px 12px 6px 18px;white-space:nowrap;">{{ l.nome }}</td><sc-for list="{{ l.celulas }}" as="c" hint-placeholder-count="12"><td style="text-align:right;padding:6px 8px;white-space:nowrap;">{{ c }}</td></sc-for><td style="text-align:right;padding:6px 8px;font-weight:800;white-space:nowrap;">{{ l.total }}</td><td style="text-align:right;padding:6px 18px 6px 8px;color:#667085;">{{ l.part }}</td></tr>
+                  </sc-for>
+                  <tr style="border-top:2px solid #E3E8F3;background:#F8FAFC;font-weight:800;"><td style="padding:7px 12px 7px 18px;">Total do mês</td><sc-for list="{{ cmTotais }}" as="c" hint-placeholder-count="12"><td style="text-align:right;padding:7px 8px;white-space:nowrap;">{{ c }}</td></sc-for><td style="text-align:right;padding:7px 8px;white-space:nowrap;">{{ cmTotalGeral }}</td><td></td></tr>
+                </table>
+              </div>
+              <sc-if value="{{ cmTemFut }}" hint-placeholder-val="{{ false }}">
+                <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);overflow-x:auto;">
+                  <div style="padding:12px 18px;font-size:13px;font-weight:800;">Parcelas futuras por cartão (Projeção de cartões)</div>
+                  <table style="border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums;min-width:100%;">
+                    <sc-for list="{{ cmFutCartoes }}" as="l" hint-placeholder-count="3">
+                      <tr style="border-top:1px solid #F1F4F9;"><td style="padding:6px 12px 6px 18px;white-space:nowrap;">{{ l.nome }}</td><sc-for list="{{ l.celulas }}" as="c" hint-placeholder-count="6"><td style="text-align:right;padding:6px 12px;white-space:nowrap;">{{ c }}</td></sc-for></tr>
+                    </sc-for>
+                  </table>
+                </div>
+              </sc-if>
+            </div>
+          </sc-if>
           <sc-if value="{{ isFatProj }}" hint-placeholder-val="{{ false }}">
           <div style="display:flex;flex-direction:column;gap:16px;">
             <sc-if value="{{ cpTemAviso }}" hint-placeholder-val="{{ false }}">
@@ -1931,6 +2083,70 @@
         </div>
       </sc-if>
     </div>
+    </sc-if>
+    <sc-if value="{{ isCk }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:20px 28px;display:flex;flex-direction:column;gap:14px;">
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:16px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;">
+            <div style="flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:16px;font-weight:800;">Próximas viagens · check-in</div>
+              <div style="font-size:12.5px;color:#667085;line-height:1.5;max-width:660px;text-wrap:pretty;">Importe o relatório "SISTEMA DRE - CHECK IN" do Wintour: os voos que já passaram são ignorados. O botão de check-in abre o site da cia com localizador, origem e sobrenome; o funcionário confere e conclui. O WhatsApp abre no WhatsApp Web, direto no número do cliente.</div>
+              <div style="font-size:12px;color:#475569;">{{ ckInfo }}</div>
+              <div style="font-size:12px;font-weight:700;color:{{ ckExtCor }};">{{ ckExtTxt }} <a href="extensao-checkin-grupo-azul.zip" download style="color:#1D4ED8;margin-left:4px;">Baixar a extensão</a></div>
+            </div>
+            <sc-if value="{{ ckPode }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <label style="display:inline-flex;align-items:center;background:#1D4ED8;color:#fff;padding:10px 16px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">{{ ckBotao }}<input type="file" accept=".pdf,application/pdf" sc-camel-on-change="{{ onCkArquivo }}" style="display:none;"></label>
+              <label style="display:inline-flex;align-items:center;background:#fff;border:1px solid #BFD0FB;color:#1D4ED8;padding:9px 14px;border-radius:9px;font-size:13px;font-weight:700;cursor:pointer;">Importar lista de telefones<input type="file" accept=".xlsx,.xls,.csv" sc-camel-on-change="{{ onCkFones }}" style="display:none;"></label>
+            </div>
+            </sc-if>
+          </div>
+          <sc-if value="{{ ckErro }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:8px;padding:9px 12px;">{{ ckErro }}</div></sc-if>
+          <sc-if value="{{ ckMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size:12.5px;color:#027A48;background:#ECFDF3;border:1px solid #ABEFC6;border-radius:8px;padding:9px 12px;">{{ ckMsg }}</div></sc-if>
+          <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:14px 18px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <sc-for list="{{ ckDiasOps }}" as="o" hint-placeholder-count="4"><button sc-camel-on-click="{{ o.onClick }}" style="border:1px solid {{ o.borda }};background:{{ o.bg }};color:{{ o.fg }};padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ o.label }}</button></sc-for>
+              <span style="width:10px;"></span>
+              <sc-for list="{{ ckCiaOps }}" as="o" hint-placeholder-count="5"><button sc-camel-on-click="{{ o.onClick }}" style="border:1px solid {{ o.borda }};background:{{ o.bg }};color:{{ o.fg }};padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ o.label }}</button></sc-for>
+              <span style="flex:1;"></span>
+              <input type="text" value="{{ ckBusca }}" sc-camel-on-change="{{ onCkBusca }}" placeholder="Buscar passageiro, localizador ou aeroporto" style="border:1px solid #D8DFEE;border-radius:8px;padding:7px 10px;font-size:12.5px;min-width:260px;">
+              <button sc-camel-on-click="{{ onCkOcultar }}" style="border:1px solid #D8DFEE;background:#fff;color:#374151;padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ ckOcultarTxt }}</button>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+            <sc-for list="{{ ckKpis }}" as="k" hint-placeholder-count="4">
+              <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:12px 16px;"><div style="font-size:12px;color:#667085;">{{ k.label }}</div><div style="font-size:24px;font-weight:800;color:{{ k.cor }};">{{ k.n }}</div></div>
+            </sc-for>
+          </div>
+          <sc-if value="{{ ckVazio }}" hint-placeholder-val="{{ false }}"><div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:22px 18px;font-size:13px;color:#667085;">{{ ckVazioTxt }}</div></sc-if>
+          <sc-for list="{{ ckItens }}" as="t" hint-placeholder-count="3">
+            <div style="background:#fff;border:1px solid #E3E8F3;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.06);padding:12px 16px;display:flex;gap:14px;align-items:flex-start;opacity:{{ t.opac }};">
+              <div style="width:54px;flex:none;background:#EFF4FF;border-radius:10px;padding:10px 0;text-align:center;color:#1D4ED8;"><div style="font-size:20px;font-weight:800;line-height:1;">{{ t.dia }}</div><div style="font-size:11px;font-weight:800;margin-top:3px;">{{ t.mes }}</div></div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <span style="font-size:14px;font-weight:800;">{{ t.nome }}</span>
+                  <span style="font-size:11.5px;font-weight:800;color:#fff;background:{{ t.ciaCor }};border-radius:999px;padding:1px 8px;">{{ t.ciaNome }}</span>
+                  <button sc-camel-on-click="{{ t.onCopiarLoc }}" title="Clique para copiar o localizador" style="font-size:11.5px;font-weight:800;color:#5B21B6;background:{{ t.locBg }};border:1px solid #DDD6FE;border-radius:6px;padding:1px 7px;letter-spacing:.05em;cursor:copy;font-family:inherit;">{{ t.locTxt }}</button>
+                  <span style="flex:1;"></span>
+                  <span style="font-size:11.5px;font-weight:700;color:#667085;">{{ t.quando }}</span>
+                  <span style="font-size:11.5px;font-weight:800;color:{{ t.stCor }};background:{{ t.stBg }};border-radius:999px;padding:2px 9px;">{{ t.st }}</span>
+                </div>
+                <div style="font-size:12.5px;color:#374151;font-variant-numeric:tabular-nums;">{{ t.voo }}</div>
+                <div style="font-size:11.5px;color:#94A3B8;overflow-wrap:anywhere;">{{ t.pax }}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:2px;">
+                  <sc-if value="{{ t.temCheckin }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ t.onCheckin }}" style="background:{{ t.ckCor }};border:none;color:#fff;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ t.ckLabel }}</button></sc-if>
+                  <sc-if value="{{ t.temFone }}" hint-placeholder-val="{{ true }}">
+                    <a href="{{ t.whatsUrl }}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;background:#ECFDF3;border:1px solid #ABEFC6;color:#027A48;padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;text-decoration:none;">WhatsApp {{ t.foneTxt }}</a>
+                    <sc-if value="{{ t.pode }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ t.onEditarFone }}" style="background:none;border:none;color:#667085;font-size:12px;cursor:pointer;text-decoration:underline;">trocar número</button></sc-if>
+                  </sc-if>
+                  <sc-if value="{{ t.editFone }}" hint-placeholder-val="{{ false }}">
+                    <input type="tel" value="{{ t.foneValor }}" sc-camel-on-change="{{ t.onFone }}" sc-camel-on-blur="{{ t.onFoneFim }}" disabled="{{ ckSemPerm }}" placeholder="WhatsApp do cliente (81) 9…" style="border:1px solid #D8DFEE;border-radius:8px;padding:6px 9px;font-size:12.5px;width:200px;">
+                  </sc-if>
+                  <sc-if value="{{ t.pode }}" hint-placeholder-val="{{ true }}"><button sc-camel-on-click="{{ t.onFeito }}" style="background:{{ t.feitoBg }};border:1px solid {{ t.feitoBorda }};color:{{ t.feitoCor }};padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ t.feitoTxt }}</button></sc-if>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
     </sc-if>
     <sc-if value="{{ isGr }}" hint-placeholder-val="{{ false }}">
         <div style="padding:20px 28px;display:flex;flex-direction:column;gap:14px;">
@@ -2688,8 +2904,10 @@ class Component extends DCLogic {
     fdEmp: "azul", fdComp: MODO_PREVIA ? FD_DEMO_COMP.azul : compAtualISO(), fdDados: {}, fdDraft: {}, fdMsg: "", fdErro: "", fdHover: -1, comDiaHover: -1,
     hdChamados: [], hdAtendentes: [], hdFiltro: "abertos", hdSel: null, hdFormOpen: false, hdNovo: hdNovoVazio(), hdErro: "", hdErroDet: "", hdResposta: "", hdInterno: false,
     comVendas: [], comLotes: [], comCarregado: false, comSub: "painel", comComissoes: {}, comMetrica: "liquido", cmComp: compAtualISO(), cmDados: null, cmCompCarregada: "", cmCarregando: false, cmSujo: false, cmSalvando: false, cmMsg: "", cmMsgErro: false, cmInfo: "", comAno: "", comMes: "", comLoja: "", comVendedor: "", comArq: null, comErroImp: "", comImpMsg: "", comEnviando: false, comErro: "",
+    compDados: {}, compAnos: {}, compDraft: {}, compMsg: "", anRegime: "caixa", anEscopo: "op", cmHist: [], cmCarregado: false, cmErro: "",
+    ckViagens: [], ckFones: {}, ckFeitos: {}, ckCarregado: false, ckArquivo: "", ckImportadoEm: null, ckDias: 30, ckCia: "todas", ckBusca: "", ckOcultarFeitos: false, ckMsg: "", ckErro: "", ckLendo: false, ckFoneEdit: {}, ckCopiado: null,
     grLista: [], grEmissores: [], grCarregado: false, grEmailAtivo: false, grCopia: 0, grMes: new Date().toISOString().slice(0,7), grForm: null, grLendo: false, grProg: 0, grErro: "", grMsg: "", grFiltro: "pendentes", grSalvando: false,
-    impArq: {}, impBusca: {}, impItem: {}, extLotes: [], extLotesOk: false, extLotesErro: "", impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
+    impArq: {}, impBusca: {}, impItem: {}, impLoja: {}, extLotes: [], extLotesOk: false, extLotesErro: "", impMap: lerJSON(LS_IMP_MAP, {}), impColab: lerJSON(LS_IMP_COLAB, {}), impModo: "substituir", impMsg: "", impMsgOk: true, impEnviando: false, impErro: "",
     rhColab: [], rhAus: [], rhSub: "painel", rhBusca: "", rhLoja: "", rhDesligados: false, rhForm: rhFormVazio(), rhFormOpen: false, rhAusFormOpen: false, ausForm: ausFormVazio(), rhErro: "",
   };
 
@@ -2917,6 +3135,9 @@ class Component extends DCLogic {
     if(!p && aba==="importacao") return this.permAba("operacao");
     if(!p && aba==="contasadm") return this.permAba("faturas");
     if(!p && aba==="grupos") return this.permAba("faturas");
+    if(!p && aba==="checkin") return this.permAba("grupos");
+    if(aba==="competencia") return this.permAba("operacao");
+    if(aba==="analise") return this.permAba("consolidacao")!=="nenhum" ? this.permAba("consolidacao") : this.permAba("operacao");
     return p || PERM_PADRAO_MOD[aba] || (s.role==="leitor" ? "ver" : "editar");
   }
   viewEfetiva(){
@@ -3334,19 +3555,20 @@ class Component extends DCLogic {
   // Só sem servidor (pré-visualização): com servidor, quem soma no DRE é a rota /api/faturas-adm.
   admDreLocal(dre, sinal){
     if(!dre) return;
+    if(dre.regime==="comp"){ const k = dre.ano+"-"+(dre.mes-1); this.compSomar(dre.loja, dre.codigo, k, sinal*dre.valor); return; }
     this.setState(st=>{ const units = [...st.units], i = units.findIndex(u=>u.name===dre.loja); if(i<0) return null;
       const u = {...units[i]}, values = {...u.values}, k = dre.ano + "-" + (dre.mes-1);
       values[dre.codigo] = {...values[dre.codigo], [k]: Math.round(((((values[dre.codigo]||{})[k])||0) + sinal*dre.valor)*100)/100};
       u.values = values; units[i] = u; this.persistData(units); return {units}; });
   }
-  admDreDepois(){ if(API_BASE_URL) this.loadFromApi(); }
+  admDreDepois(){ if(API_BASE_URL){ this.loadFromApi(); this.compCarregar(this.state.year, true); } }
   admLancarNoDre(id){
     const a = this.state.adm.find(x=>x.id===id); if(!a || a.dre) return;
     const alvo = this.admDreAlvo(a);
     if(alvo.erro){ this.setState({admErro:"Não dá para lançar no DRE: " + alvo.erro + "."}); return; }
     if(!window.confirm("Lançar esta conta no DRE?\n\n" + this.admDreTexto(alvo))) return;
-    const dre = {codigo:alvo.codigo, loja:alvo.loja, ano:alvo.ano, mes:alvo.mes, valor:alvo.valor};
-    this.admAplicarPatch(id, {dre}, {dre:alvo.codigo}, "Lançada no DRE: " + alvo.loja + " · " + alvo.rotulo + " · " + alvo.comp + ".");
+    const dre = {codigo:alvo.codigo, loja:alvo.loja, ano:alvo.ano, mes:alvo.mes, valor:alvo.valor, regime:"comp"};
+    this.admAplicarPatch(id, {dre}, {dre:alvo.codigo}, "Lançada no DRE por competência: " + alvo.loja + " · " + alvo.rotulo + " · " + alvo.comp + ".");
     this.logAudit("Lançou conta administrativa no DRE", a.nome + " · " + alvo.loja + " · " + alvo.comp);
   }
   admAplicarPatch(id, campos, body, msg){
@@ -3414,11 +3636,11 @@ class Component extends DCLogic {
     // Toda conta lançada aqui vai para o DRE da loja, com confirmação.
     const alvo = this.admDreAlvo(nova);
     if(alvo.erro){ this.setState({admErro: "Não dá para lançar no DRE: " + alvo.erro + "."}); return; }
-    if(!window.confirm("Lançar a conta \"" + nome + "\" e enviar para o DRE?\n\n" + this.admDreTexto(alvo))) return;
-    nova.dre = {codigo:alvo.codigo, loja:alvo.loja, ano:alvo.ano, mes:alvo.mes, valor:alvo.valor};
+    if(!window.confirm("Lançar a conta \"" + nome + "\" e enviar para o DRE por competência?\n\n" + this.admDreTexto(alvo))) return;
+    nova.dre = {codigo:alvo.codigo, loja:alvo.loja, ano:alvo.ano, mes:alvo.mes, valor:alvo.valor, regime:"comp"};
     const adm = [...s.adm, nova];
     this.setState({adm, naNome: "", naVenc: "", naValorRaw: 0, naCodigo: "", admErro: "", admComp: s.admComp ? s.naVenc.slice(0,7) : "",
-      admMsg: "Conta lançada e enviada ao DRE: " + alvo.loja + " · " + alvo.rotulo + " · " + alvo.comp + " · " + formatMoeda(alvo.valor) + "."});
+      admMsg: "Conta lançada e enviada ao DRE por competência: " + alvo.loja + " · " + alvo.rotulo + " · " + alvo.comp + " · " + formatMoeda(alvo.valor) + "."});
     this.persistAdm(adm);
     this.logAudit("Lançou fatura administrativa", nome + " · " + loja + " · " + formatMoeda(nova.valor) + " · DRE " + alvo.rotulo + " " + alvo.comp);
     if(!API_BASE_URL){ this.admDreLocal(nova.dre, +1); return; }
@@ -4054,13 +4276,14 @@ class Component extends DCLogic {
   // ---------- portal: módulos ----------
   // Sub-tela do Comercial: o Calendário de grupos tem permissão própria; quem só tem ela cai direto nele.
   comSubAtual(){
-    const s = this.state, com = this.permAba("comercial"), gr = this.permAba("grupos")!=="nenhum";
+    const s = this.state, com = this.permAba("comercial"), gr = this.permAba("grupos")!=="nenhum", ck = this.permAba("checkin")!=="nenhum";
     if(s.comSub==="grupos" && gr) return "grupos";
-    if(com==="nenhum") return gr ? "grupos" : "painel";
-    return com==="editar" || s.comSub==="comissao" ? (s.comSub==="grupos" ? "painel" : s.comSub) : "painel";
+    if(s.comSub==="checkin" && ck) return "checkin";
+    if(com==="nenhum") return gr ? "grupos" : ck ? "checkin" : "painel";
+    return com==="editar" || s.comSub==="comissao" ? (["grupos","checkin"].includes(s.comSub) ? "painel" : s.comSub) : "painel";
   }
   moduloEfetivo(){
-    const ok = {financeiro: ABAS_PERM.some(a=>this.permAba(a.id)!=="nenhum"), comercial: this.permAba("comercial")!=="nenhum" || this.permAba("grupos")!=="nenhum", helpdesk: this.permAba("helpdesk")!=="nenhum", rh: false};
+    const ok = {financeiro: ABAS_PERM.some(a=>this.permAba(a.id)!=="nenhum"), comercial: this.permAba("comercial")!=="nenhum" || this.permAba("grupos")!=="nenhum" || this.permAba("checkin")!=="nenhum", helpdesk: this.permAba("helpdesk")!=="nenhum", rh: false};
     if(ok[this.state.modulo]) return this.state.modulo;
     return ["financeiro","comercial","helpdesk","rh"].find(m=>ok[m]) || "financeiro";
   }
@@ -4160,7 +4383,7 @@ class Component extends DCLogic {
   }
   comVals(){
     const s = this.state;
-    if(this.moduloEfetivo()!=="comercial" || this.comSubAtual()==="grupos") return {isModCom:false};
+    if(this.moduloEfetivo()!=="comercial" || ["grupos","checkin"].includes(this.comSubAtual())) return {isModCom:false};
     const edit = this.permAba("comercial")==="editar";
     const sub = edit || s.comSub==="comissao" ? s.comSub : "painel";
     const out = {isModCom:true, comEdit:edit, comIsPainel:sub==="painel", comIsImportar:sub==="importar", comIsComissao:sub==="comissao", comIrImportar:()=>this.setState({comSub:"importar"})};
@@ -4642,7 +4865,9 @@ class Component extends DCLogic {
     if(temExt){
       // Uma só chamada: o servidor confere que nenhum lançamento já foi usado, soma no DRE e registra tudo junto.
       const linhas = alvosExt.map(a=>({operacaoId:s.opIdByName[a.unit.name], categoriaId:s.catIdByCode[a.id], valor:a.delta}));
-      if(linhas.some(l=>!l.operacaoId || l.categoriaId==null)) erroExt = "linha do DRE ou operação não encontrada no servidor";
+      const faltam = alvosExt.filter(a=>!s.opIdByName[a.unit.name] || s.catIdByCode[a.id]==null)
+        .map(a=>!s.opIdByName[a.unit.name] ? "operação "+a.unit.name : "linha "+((DETAIL_ROWS.find(d=>d.id===a.id)||{}).label||a.id));
+      if(faltam.length) erroExt = "o servidor ainda não tem "+[...new Set(faltam)].join(", ")+" (publique o server.js novo e entre de novo no sistema)";
       else try{ await apiFetch("/api/extrato/lancar", {method:"POST", body:JSON.stringify({arquivo:ext.arquivo, ano, mes:mes+1, fps:ext.fps, qtd:ext.idx.length, entradas:Math.round(ext.entradas*100)/100, saidas:Math.round(ext.saidas*100)/100, linhas})}); }
       catch(e){ erroExt = /409|já/.test(e.message) ? "parte destes lançamentos já tinha sido lançada (talvez por outro usuário). Importe o extrato de novo para ver só o que falta" : e.message; }
     }
@@ -4664,6 +4889,10 @@ class Component extends DCLogic {
     const somar = (idx, id, v)=>{ const o = (somaOps[idx] = somaOps[idx] || {}); o[id] = Math.round(((o[id]||0)+v)*100)/100; };
     // Extrato: sempre SOMA ao DRE (vários extratos no mês vão se acumulando). Guarda quais lançamentos vão junto.
     const somaExt = {}, ext = {tipo:"", arquivo:"", fps:[], idx:[], entradas:0, saidas:0};
+    // Arranjos: uma conta paga as duas lojas; cada item do extrato escolhe a loja (ou divide entre elas).
+    const lojasArr = unit.tipo==="arranjos" ? s.units.map((u,i)=>({u,i})).filter(x=>x.u.tipo==="arranjos" && x.u.ativo!==false) : [];
+    const chaveLoja = g=>"loja|"+(g.gk||g.chave);
+    const lojaDe = g=>{ const e = (s.impLoja||{})[chaveLoja(g)]; if(e==="dividir" && lojasArr.length>1) return lojasArr.map(x=>x.i); const i = e!=null ? +e : s.opIndex; return [s.units[i] ? i : s.opIndex]; };
     const somarExt = (idx, id, v)=>{ const o = (somaExt[idx] = somaExt[idx] || {}); o[id] = Math.round(((o[id]||0)+v)*100)/100; };
     const ativas = s.units.map((u,i)=>({u,i})).filter(x=>x.u.ativo!==false);
     const tipos = IMP_TIPOS.map(t=>{
@@ -4686,7 +4915,9 @@ class Component extends DCLogic {
         const k = t.id+"|"+g.chave;
         // Lançamento individual do extrato: a escolha vale só para ele; a última escolha para o mesmo favorecido vira sugestão.
         const kItem = g.item ? t.id+"|item|"+(a.fps && a.fps[g.idx[0]] || g.gk) : "";
-        let v = kItem && (s.impItem||{})[kItem]!==undefined ? s.impItem[kItem] : s.impMap[k]; if(v===undefined) v = (a.sugestao && a.sugestao[g.chave]) || (t.id==="folha" && sugerirFolha(g.desc)) || sugerirLinha(g.desc, cand);
+        let v = kItem && (s.impItem||{})[kItem]!==undefined ? s.impItem[kItem] : s.impMap[k];
+        // Extrato: sem adivinhar pelo nome; só repete a linha já escolhida antes para o mesmo favorecido.
+        if(v===undefined && !t.extrato) v = (a.sugestao && a.sugestao[g.chave]) || (t.id==="folha" && sugerirFolha(g.desc)) || sugerirLinha(g.desc, cand);
         // Relatório de faturamento da Sonho Azul lançado na Loja Recife: usa as linhas "Sonho Azul".
         if(a.automatico && !a.porFilial && a.lojaSonho && unit.name===SONHO_DESTINO && SONHO_LINHA[v]) v = SONHO_LINHA[v];
         if(a.automatico && !a.porFilial && !a.lojaSonho){ const orig = Object.keys(SONHO_LINHA).find(x=>SONHO_LINHA[x]===v); if(orig) v = orig; }
@@ -4696,14 +4927,18 @@ class Component extends DCLogic {
         // Extrato: entrada (+) soma em receita/faturamento; saída (−) soma como despesa. Entrada numa linha de despesa
         // (estorno, devolução) diminui a despesa.
         if(v && v!=="__ign" && !porColab){ const d = DETAIL_ROWS.find(x=>x.id===v); const ehReceita = d && (d.cat==="faturamento" || d.cat==="receita");
-          if(t.extrato) somarExt(s.opIndex, v, ehReceita ? g.valor : -g.valor); else somar(s.opIndex, v, g.valor); }
+          if(t.extrato){ const dest = lojaDe(g), val = ehReceita ? g.valor : -g.valor; dest.forEach(i=>somarExt(i, v, val/dest.length)); }
+          else somar(s.opIndex, v, g.valor); }
         // Itens do extrato já classificados (inclusive "Ignorar") saem da lista depois de lançados.
         if(t.extrato && v && g.idx){ ext.tipo = t.id; ext.arquivo = a.nome; g.idx.forEach(i=>{ ext.idx.push(i); if(a.fps) ext.fps.push(a.fps[i]); });
           if(g.valor>0) ext.entradas += g.valor; else ext.saidas -= g.valor; }
         total += g.valor; if(g.valor>0) entradas += g.valor; else saidas += -g.valor;
         const bk = t.id+"|busca|"+(g.gk||g.chave), busca = (s.impBusca||{})[bk];
         const sinal = t.extrato ? (g.valor>0 ? "+ " : "− ") : "";
-        return {ehItem:true, ehCab:false, desc:g.desc, n: g.item ? [g.data && (isFinite(Date.parse(g.data)) && /^\d{4}-/.test(g.data) ? g.data.split("-").reverse().join("/") : g.data), g.doc && "doc. "+g.doc].filter(Boolean).join(" · ") : g.n>1 ? g.n+" lançamentos somados" : "", valorTxt: sinal + formatMoeda(Math.abs(g.valor)) .replace(/^-/, ""),
+        const lk = chaveLoja(g), lojaSel = (s.impLoja||{})[lk]!=null ? String(s.impLoja[lk]) : String(s.opIndex);
+        return {temLoja: t.extrato && lojasArr.length>1, lojaSel, lojaOps: lojasArr.map(x=>({value:String(x.i), label:x.u.name.replace(/^Loja /,"")})).concat([{value:"dividir", label:"Dividir entre as lojas"}]),
+          onLoja:(e)=>{ const v2 = e.target.value; this.setState(st=>({impLoja:{...(st.impLoja||{}), [lk]:v2}})); },
+          ehItem:true, ehCab:false, desc:g.desc, n: g.item ? [g.data && (isFinite(Date.parse(g.data)) && /^\d{4}-/.test(g.data) ? g.data.split("-").reverse().join("/") : g.data), g.doc && "doc. "+g.doc].filter(Boolean).join(" · ") : g.n>1 ? g.n+" lançamentos somados" : "", valorTxt: sinal + formatMoeda(Math.abs(g.valor)) .replace(/^-/, ""),
           valorCor: t.extrato ? (g.valor>0 ? "#047857" : "#B42318") : "#111827", dlId,
           texto: busca!=null ? busca : rotuloDe(v),
           onBusca:(e)=>{ const txt = e.target.value, id = porRotulo.get(normTxt(txt));
@@ -4896,22 +5131,32 @@ class Component extends DCLogic {
     const finRes = FIN_RESULTADO.map(id=>finVis.find(a=>a.id===id)).filter(Boolean);
     const navFin = [];
     if(finRes.length){
-      const resAberto = s.navResAberto!==false, resAtivo = mod==="financeiro" && FIN_RESULTADO.includes(viewEf);
+      const resAberto = s.navResAberto!==false, resAtivo = mod==="financeiro" && (FIN_RESULTADO.includes(viewEf) || ["competencia","analise"].includes(viewEf));
       navFin.push({label:"Resultado", ...on(resAtivo && !resAberto), fw: 700, pad:"12px", seta: resAberto ? "▾" : "▸", aberto: resAberto, badge:0,
         onClick:()=>this.setState({navResAberto: !resAberto})});
-      if(resAberto) finRes.forEach(a=>navFin.push(itemFin(a, "28px")));
+      if(resAberto){
+        finRes.forEach(a=>{ navFin.push(itemFin(a, "28px"));
+          // Logo depois de "Por operação": o DRE por competência e a análise com gráficos.
+          if(a.id==="operacao"){
+            navFin.push({label:"DRE por competência", ...on(mod==="financeiro"&&viewEf==="competencia"), pad:"28px", seta:"", aberto:null, badge:0,
+              onClick:()=>{ this.flushCommits(); this.setState({modulo:"financeiro", view:"competencia"}); this.compCarregar(s.year, true); }});
+            navFin.push({label:"Análise e gráficos", ...on(mod==="financeiro"&&viewEf==="analise"), pad:"28px", seta:"", aberto:null, badge:0,
+              onClick:()=>{ this.flushCommits(); this.setState({modulo:"financeiro", view:"analise"}); this.compCarregar(s.year, true); }});
+          }
+        });
+      }
     }
     // Grupo "Faturas": Lançamentos, Recebimentos, Apuração, Checklist de cartões, Cadastro e Conferência de fatura.
     const podeFat = finVis.some(a=>a.id==="faturas"), podeConf = finVis.some(a=>a.id==="conferencia");
     if(podeFat || podeConf){
-      const fatAberto = s.navFatAberto!==false, subAtual = ["recebimentos","apuracao","cadastros","cartoes","projecao"].includes(s.faturaSub) ? s.faturaSub : "lancamentos";
+      const fatAberto = s.navFatAberto!==false, subAtual = ["recebimentos","apuracao","cadastros","cartoes","projecao","cartoesmes"].includes(s.faturaSub) ? s.faturaSub : "lancamentos";
       const fatAtivo = mod==="financeiro" && (viewEf==="faturas" || viewEf==="conferencia");
       navFin.push({label:"Faturas", ...on(fatAtivo && !fatAberto), fw: 700, pad:"12px", seta: fatAberto ? "▾" : "▸", aberto: fatAberto,
         badge: fatAberto ? 0 : ((d.fatBadges||{}).cartoes || 0), onClick:()=>this.setState({navFatAberto: !fatAberto})});
       if(fatAberto){
-        if(podeFat) [["lancamentos","Lançamentos"],["recebimentos","Recebimentos"],["apuracao","Apuração"],["cartoes","Checklist de cartões"],["projecao","Projeção de cartões"],["cadastros","Cadastro"]].forEach(([id,label])=>navFin.push({
+        if(podeFat) [["lancamentos","Lançamentos"],["recebimentos","Recebimentos"],["apuracao","Apuração"],["cartoes","Checklist de cartões"],["cartoesmes","Cartões mês a mês"],["projecao","Projeção de cartões"],["cadastros","Cadastro"]].forEach(([id,label])=>navFin.push({
           label, ...on(mod==="financeiro" && viewEf==="faturas" && subAtual===id), pad:"28px", seta:"", aberto:null, badge: (d.fatBadges||{})[id] || 0,
-          onClick:()=>{ this.flushCommits(); this.setState({modulo:"financeiro", view:"faturas", faturaSub:id}); this.setComp(s.year + "-" + String(s.month+1).padStart(2,"0"), true); if(id==="cartoes") this.carregarCartoes(); if(id==="projecao") this.cpCarregar(); }}));
+          onClick:()=>{ this.flushCommits(); this.setState({modulo:"financeiro", view:"faturas", faturaSub:id}); this.setComp(s.year + "-" + String(s.month+1).padStart(2,"0"), true); if(id==="cartoes") this.carregarCartoes(); if(id==="projecao") this.cpCarregar(); if(id==="cartoesmes"){ this.cmCarregar(); this.cpCarregar(); } }}));
         if(podeConf) navFin.push(itemFin(finVis.find(a=>a.id==="conferencia"), "28px"));
       }
     }
@@ -4928,11 +5173,11 @@ class Component extends DCLogic {
     const comPerm = this.permAba("comercial"), comEditNav = comPerm==="editar", grPerm = this.permAba("grupos");
     const comSubEf = this.comSubAtual();
     const navCom = (comPerm==="nenhum" ? [] : [["painel","Painel de vendas"],["comissao","Comissão"]].concat(comEditNav?[["importar","Importar relatório"]]:[]))
-      .concat(grPerm!=="nenhum" ? [["grupos","Calendário de grupos"]] : []).map(([id,label])=>({label, ...on(mod==="comercial"&&comSubEf===id),
-      onClick:()=>{ this.setState({modulo:"comercial", comSub:id}); if(id==="grupos") this.grCarregar(); else if(!this.state.comCarregado) this.carregarComercial(); }}));
-    const finLabel = viewEf==="fluxocaixa" ? "Fluxo de Caixa" : (ABAS_PERM.find(a=>a.id===viewEf)||{}).label || "";
+      .concat(grPerm!=="nenhum" ? [["grupos","Calendário de grupos"]] : []).concat(this.permAba("checkin")!=="nenhum" ? [["checkin","Check-in"]] : []).map(([id,label])=>({label, ...on(mod==="comercial"&&comSubEf===id),
+      onClick:()=>{ this.setState({modulo:"comercial", comSub:id}); if(id==="grupos") this.grCarregar(); else if(id==="checkin") this.ckCarregar(); else if(!this.state.comCarregado) this.carregarComercial(); }}));
+    const finLabel = viewEf==="fluxocaixa" ? "Fluxo de Caixa" : viewEf==="competencia" ? "DRE por competência" : viewEf==="analise" ? "Análise e gráficos" : viewEf==="cartoesmes" ? "Cartões mês a mês" : (ABAS_PERM.find(a=>a.id===viewEf)||{}).label || "";
     const rhLabel = "Painel do RH";
-    const comLabel = comSubEf==="grupos" ? "Calendário de grupos" : comSubEf==="importar" ? "Importar relatório" : comSubEf==="comissao" ? "Comissão" : "Painel de vendas";
+    const comLabel = comSubEf==="checkin" ? "Check-in" : comSubEf==="grupos" ? "Calendário de grupos" : comSubEf==="importar" ? "Importar relatório" : comSubEf==="comissao" ? "Comissão" : "Painel de vendas";
     const setF = (key, campo)=>(e)=>{ const v=e.target.value; this.setState(st=>({[key]:{...st[key],[campo]:v}})); };
 
     // help desk
@@ -4997,7 +5242,7 @@ class Component extends DCLogic {
 
     return {
       sessionIni: ini(me),
-      showModFin: navFin.length>0, showModHd: hdPerm!=="nenhum", showModRh: false, showModCom: comPerm!=="nenhum" || grPerm!=="nenhum",
+      showModFin: navFin.length>0, showModHd: hdPerm!=="nenhum", showModRh: false, showModCom: comPerm!=="nenhum" || grPerm!=="nenhum" || this.permAba("checkin")!=="nenhum",
       navFin, navHd, navRh, navCom,
       isModFin: mod==="financeiro", isModHd: mod==="helpdesk", isModRh: mod==="rh",
       crumbModulo: mod==="financeiro"?"Financeiro":mod==="comercial"?"Comercial":mod==="helpdesk"?"Help desk":"RH / Pessoas",
@@ -5692,7 +5937,7 @@ class Component extends DCLogic {
   }
   renderVals(){
     if((this.state.units[this.state.opIndex]||{}).ativo===false && !this._guardOp){ this._guardOp = true; setTimeout(()=>{ this._guardOp = false; this.garantirOpAtiva(); }, 0); }
-    const d = this.renderValsDre(); return {...d, ...this.portalVals(d), ...this.comVals(), ...this.impVals(), ...this.confVals(), ...this.fdVals(), ...this.grVals(), ...this.fcVals(), ...this.cpVals(), ...this.previaVals(), versaoTexto: "v" + VERSAO_SISTEMA + " · " + VERSAO_DATA.split("-").reverse().join("/"), versaoCurta: "v" + VERSAO_SISTEMA, dreAviso: this.state.dreAviso || "", showFinTopo: !["conferencia","fatdiario","fluxocaixa"].includes(this.viewEfetiva())}; }
+    const d = this.renderValsDre(); return {...d, ...this.portalVals(d), ...this.comVals(), ...this.impVals(), ...this.confVals(), ...this.fdVals(), ...this.grVals(), ...this.ckVals(), ...this.compVals(), ...this.anVals(), ...this.cmVals(), ...this.fcVals(), ...this.cpVals(), ...this.previaVals(), versaoTexto: "v" + VERSAO_SISTEMA + " · " + VERSAO_DATA.split("-").reverse().join("/"), versaoCurta: "v" + VERSAO_SISTEMA, dreAviso: this.state.dreAviso || "", showFinTopo: !["conferencia","fatdiario","fluxocaixa"].includes(this.viewEfetiva())}; }
   // ---------- Financeiro: faturamento diário ----------
   fdEmpresa(){ return FD_EMPRESAS.find(e=>e.id===this.state.fdEmp) || FD_EMPRESAS[0]; }
   fdLocal(){ try{ return JSON.parse(localStorage.getItem(LS_FD)||"{}") || {}; }catch(e){ return {}; } }
@@ -5806,6 +6051,310 @@ class Component extends DCLogic {
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fazer);
   }
   fdBaixarBlob(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  // ---------- DRE por competência ----------
+  // compDados: {nomeOperação: {linha: {"ano-mês0": valor}}}. Faturamento, receita e deduções vêm do DRE de caixa.
+  compCarregar(ano, forcar){
+    ano = ano || this.state.year;
+    if(!API_BASE_URL){ if(!this.state.compAnos[ano]) this.setState(st=>({compDados: lerJSON("dreAzul_competencia_v1", {}), compAnos:{...st.compAnos, [ano]:true}})); return; }
+    if(!forcar && this.state.compAnos[ano]) return;
+    const anos = [ano, ano-1];
+    Promise.all(anos.map(a=>apiFetch("/api/lancamentos-comp?ano="+a).then(r=>({a, r:r||[]})))).then(res=>{
+      const nomeDe = {}; Object.entries(this.state.opIdByName||{}).forEach(([n,id])=>nomeDe[id] = n);
+      const codDe = {}; Object.entries(this.state.catIdByCode||{}).forEach(([c,id])=>codDe[id] = c);
+      this.setState(st=>{
+        const dados = JSON.parse(JSON.stringify(st.compDados||{}));
+        // Zera os anos lidos (o servidor é a fonte) e preenche de novo.
+        Object.values(dados).forEach(op=>Object.values(op).forEach(lin=>Object.keys(lin).forEach(k=>{ if(anos.includes(+k.split("-")[0])) delete lin[k]; })));
+        res.forEach(({a, r})=>r.forEach(l=>{ const n = nomeDe[l.operacao_id], c = codDe[l.categoria_id]; if(!n || !c) return;
+          ((dados[n] = dados[n]||{})[c] = dados[n][c]||{})[a+"-"+(l.mes-1)] = parseFloat(l.valor)||0; }));
+        const compAnos = {...st.compAnos}; anos.forEach(a=>compAnos[a] = true);
+        return {compDados:dados, compAnos};
+      });
+    }).catch(()=>this.setState({compMsg:"O DRE por competência ainda não responde no servidor: publique o server.js novo."}));
+  }
+  compVal(nome, id, ano, mes){ const o = ((this.state.compDados||{})[nome]||{})[id]; return o ? (o[ano+"-"+mes]||0) : 0; }
+  compSomar(nome, id, k, delta){
+    this.setState(st=>{ const d = JSON.parse(JSON.stringify(st.compDados||{})); const lin = ((d[nome] = d[nome]||{})[id] = d[nome][id]||{});
+      lin[k] = Math.round(((lin[k]||0) + delta)*100)/100; try{ localStorage.setItem("dreAzul_competencia_v1", JSON.stringify(d)); }catch(e){} return {compDados:d}; });
+  }
+  compDefinir(nome, id, ano, mes, v){
+    this.setState(st=>{ const d = JSON.parse(JSON.stringify(st.compDados||{})); ((d[nome] = d[nome]||{})[id] = d[nome][id]||{})[ano+"-"+mes] = v;
+      if(!API_BASE_URL){ try{ localStorage.setItem("dreAzul_competencia_v1", JSON.stringify(d)); }catch(e){} } return {compDados:d}; });
+    this.logAudit("Editou valor (competência)", nome+" · "+id+" · "+MESES[mes]+"/"+ano+" → "+formatBRL(v));
+    if(!API_BASE_URL) return;
+    const opId = this.state.opIdByName[nome], catId = this.state.catIdByCode[id];
+    if(!opId || catId==null){ this.setState({compMsg:"A linha "+id+" ainda não existe no servidor."}); return; }
+    apiFetch("/api/lancamentos-comp", {method:"PUT", body:JSON.stringify({operacaoId:opId, categoriaId:catId, mes:mes+1, ano, valor:v})})
+      .then(()=>this.setState({compMsg:""})).catch(e=>this.setState({compMsg:"O valor não foi salvo no servidor ("+e.message+"). Tente de novo."}));
+  }
+  // Operação "virtual" no regime de competência: receitas do caixa + custos da competência.
+  unidadeComp(u){
+    const REC = ["faturamento","receita","deducao"], values = {};
+    DETAIL_ROWS.forEach(d=>{ if(REC.includes(d.cat)) values[d.id] = (u.values||{})[d.id]; else values[d.id] = ((this.state.compDados||{})[u.name]||{})[d.id]; });
+    return {...u, values, customRows:{}};
+  }
+  compVals(){
+    const s = this.state;
+    if(this.moduloEfetivo()!=="financeiro" || this.viewEfetiva()!=="competencia") return {isComp:false};
+    if(!s.compAnos[s.year] && !this._compPedido){ this._compPedido = true; setTimeout(()=>{ this._compPedido = false; this.compCarregar(s.year); }, 0); }
+    const unit = s.units[s.opIndex]; if(!unit) return {isComp:false};
+    const pode = this.permAba("operacao")==="editar";
+    const uc = this.unidadeComp(unit), rc = computeUnitMonth(uc, s.year, s.month), rx = computeUnitMonth(unit, s.year, s.month);
+    const REC = ["faturamento","receita","deducao"];
+    const cats = CATEGORIES.filter(c=>c.key!=="passivo" || true).map(cat=>{
+      const linhas = DETAIL_ROWS.filter(d=>d.cat===cat.key && linhaDaOperacao(d, unit));
+      if(!linhas.length) return null;
+      const doCaixa = REC.includes(cat.key);
+      const rows = linhas.map(d=>{
+        const vComp = doCaixa ? getVal(unit, d.id, s.year, s.month) : this.compVal(unit.name, d.id, s.year, s.month);
+        const vCaixa = getVal(unit, d.id, s.year, s.month);
+        const dk = unit.name+"|"+d.id+"|"+s.year+"-"+s.month, draft = s.compDraft[dk];
+        return {label:d.label, editavel: !doCaixa && pode, fixo: doCaixa || !pode,
+          valor: draft!=null ? draft : formatMoeda(vComp), valorTxt: formatMoeda(vComp), caixaTxt: formatMoeda(vCaixa),
+          difCor: Math.abs(vComp-vCaixa)>0.005 && !doCaixa ? "#B54708" : "#94A3B8",
+          onChange:(e)=>{ const v = e.target.value; this.setState(st=>({compDraft:{...st.compDraft, [dk]:v}})); },
+          onBlur:()=>{ const t = this.state.compDraft[dk]; if(t==null) return; this.setState(st=>{ const x = {...st.compDraft}; delete x[dk]; return {compDraft:x}; });
+            const n = numBR(String(t).replace(/R\$\s?/,"")), v = isFinite(n) ? Math.round(n*100)/100 : 0; if(Math.abs(v - this.compVal(unit.name, d.id, s.year, s.month))>0.004) this.compDefinir(unit.name, d.id, s.year, s.month, v); },
+          onFocus:(e)=>{ try{ e.target.select(); }catch(err){} }};
+      });
+      const tot = rows.reduce((t,r,i)=>t + (doCaixa ? getVal(unit, linhas[i].id, s.year, s.month) : this.compVal(unit.name, linhas[i].id, s.year, s.month)), 0);
+      return {label:cat.label, origem: doCaixa ? "vem do DRE de caixa" : "custo do mês (competência)", totalTxt:formatMoeda(tot), rows};
+    }).filter(Boolean);
+    const kpi = (label, a, b, bom)=>({label, comp:formatBRL(a), caixa:formatBRL(b), cor: bom==null ? "#111827" : (bom ? "#16A34A" : "#DC2626")});
+    const custoC = rc.despesas + rc.passivo + rc.proLabore, custoX = rx.despesas + rx.passivo + rx.proLabore;
+    return {isComp:true, compSub: unit.name+" · "+MESES[s.month]+"/"+s.year, compMsg:s.compMsg,
+      compKpis:[kpi("Faturamento", rc.faturamento, rx.faturamento), kpi("Receita líquida", rc.receita, rx.receita),
+        kpi("Custo do mês", custoC, custoX), kpi("Resultado", rc.lucroFinal, rx.lucroFinal, rc.lucroFinal>=0)],
+      compCats:cats};
+  }
+  // ---------- Análise e gráficos ----------
+  anVals(){
+    const s = this.state;
+    if(this.moduloEfetivo()!=="financeiro" || this.viewEfetiva()!=="analise") return {isAn:false};
+    if(!s.compAnos[s.year] && !this._compPedido){ this._compPedido = true; setTimeout(()=>{ this._compPedido = false; this.compCarregar(s.year); }, 0); }
+    const comp = s.anRegime==="comp", unit = s.units[s.opIndex];
+    const ativas = s.units.filter(u=>u.ativo!==false);
+    const escopo = s.anEscopo==="todas" ? ativas : unit ? [unit] : [];
+    const meses = []; for(let k=11; k>=0; k--){ const d = new Date(s.year, s.month-k, 1); meses.push({ano:d.getFullYear(), mes:d.getMonth()}); }
+    const MESC = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+    const res = meses.map(m=>{ const r = sumResults(escopo.map(u=>computeUnitMonth(comp ? this.unidadeComp(u) : u, m.ano, m.mes))); return {...m, ...r, custo:r.despesas+r.passivo+r.proLabore}; });
+    const com = res.filter(r=>r.faturamento || r.custo);   // meses com algum lançamento
+    const grafico = (campo, cor, corNeg)=>{
+      const vals = res.map(r=>r[campo]||0), max = Math.max(1, ...vals.map(Math.abs));
+      const temNeg = vals.some(v=>v<0);
+      return res.map((r,i)=>{ const v = vals[i], h = Math.round(Math.abs(v)/max*100);
+        return {mes:MESC[r.mes]+"/"+String(r.ano).slice(2), alto: (v>=0 ? h : 0)+"%", baixo: (v<0 ? h : 0)+"%", cor: v<0 ? (corNeg||"#DC2626") : cor,
+          dica: MESES[r.mes]+"/"+r.ano+": "+formatBRL(v), temNeg, rotulo: i===res.length-1 ? formatBRLCurto(v) : ""}; });
+    };
+    const atual = res[res.length-1], ant = res[res.length-2];
+    const media = (campo, lista)=>lista.length ? lista.reduce((t,r)=>t+(r[campo]||0),0)/lista.length : 0;
+    const prev = com.filter(r=>r!==atual);
+    // Comentários automáticos: pontos positivos e de atenção.
+    const pos = [], neg = [];
+    const pct = (a,b)=>b ? (a-b)/Math.abs(b) : 0, P = x=>(x*100).toFixed(1).replace(".",",")+"%";
+    if(atual.faturamento){
+      const vf = pct(atual.faturamento, ant.faturamento);
+      if(ant.faturamento) (vf>=0 ? pos : neg).push("Faturamento "+(vf>=0?"cresceu ":"caiu ")+P(Math.abs(vf))+" sobre "+MESES[ant.mes]+" ("+formatBRL(atual.faturamento)+").");
+      const mg = atual.receita/atual.faturamento, mgM = media("receita", prev.filter(r=>r.faturamento)) / (media("faturamento", prev.filter(r=>r.faturamento))||1);
+      if(prev.length) (mg>=mgM ? pos : neg).push("Receita líquida de "+P(mg)+" do faturamento ("+(mg>=mgM?"acima":"abaixo")+" da média de "+P(mgM)+" dos meses anteriores).");
+    } else neg.push("Sem faturamento lançado em "+MESES[atual.mes]+"/"+atual.ano+".");
+    if(!atual.faturamento && !atual.custo){} else if(atual.lucroFinal>=0) pos.push("Resultado positivo de "+formatBRL(atual.lucroFinal)+(atual.faturamento ? " ("+P(atual.lucroFinal/atual.faturamento)+" do faturamento)." : "."));
+    else neg.push("Resultado negativo: prejuízo de "+formatBRL(-atual.lucroFinal)+" no mês.");
+    const custoM = media("custo", prev);
+    if(prev.length && custoM){ const vc = pct(atual.custo, custoM); (vc<=0.05 ? pos : neg).push("Custo do mês "+formatBRL(atual.custo)+", "+(vc>=0?P(vc)+" acima":P(-vc)+" abaixo")+" da média dos últimos meses."); }
+    // Linhas de despesa que mais subiram em relação à média.
+    const linhasCusto = DETAIL_ROWS.filter(d=>!["faturamento","receita","deducao"].includes(d.cat));
+    const valLinha = (id, m)=>escopo.reduce((t,u)=>t+getVal(comp ? this.unidadeComp(u) : u, id, m.ano, m.mes), 0);
+    const subidas = linhasCusto.map(d=>{ const v = valLinha(d.id, atual), mm = prev.length ? prev.reduce((t,r)=>t+valLinha(d.id, r),0)/prev.length : 0; return {d, v, mm, dif:v-mm}; })
+      .filter(x=>x.dif>Math.max(300, x.mm*0.2)).sort((a,b)=>b.dif-a.dif).slice(0,3);
+    subidas.forEach(x=>neg.push(x.d.label+": "+formatBRL(x.v)+" no mês, "+formatBRL(x.dif)+" acima da média ("+formatBRL(x.mm)+")."));
+    const quedas = linhasCusto.map(d=>{ const v = valLinha(d.id, atual), mm = prev.length ? prev.reduce((t,r)=>t+valLinha(d.id, r),0)/prev.length : 0; return {d, v, mm, dif:mm-v}; })
+      .filter(x=>x.mm>0 && x.dif>Math.max(300, x.mm*0.2)).sort((a,b)=>b.dif-a.dif).slice(0,2);
+    quedas.forEach(x=>pos.push(x.d.label+" caiu para "+formatBRL(x.v)+" (média "+formatBRL(x.mm)+")."));
+    const prejuizo = com.filter(r=>r.lucroFinal<0).length;
+    if(prejuizo>=3) neg.push(prejuizo+" dos últimos "+com.length+" meses com lançamentos fecharam no negativo.");
+    // Maiores despesas do mês
+    const top = linhasCusto.map(d=>({label:d.label, v:valLinha(d.id, atual)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,8);
+    const maxTop = top.length ? top[0].v : 1;
+    return {isAn:true, anTitulo: (s.anEscopo==="todas" ? "Todas as operações ativas" : unit ? unit.name : "")+" · 12 meses até "+MESES[s.month]+"/"+s.year+" · "+(comp?"competência":"caixa"),
+      anRegimes:[["caixa","DRE de caixa"],["comp","DRE por competência"]].map(([id,label])=>({label, bg:s.anRegime===id?"#1D4ED8":"#fff", fg:s.anRegime===id?"#fff":"#374151", borda:s.anRegime===id?"#1D4ED8":"#D8DFEE", onClick:()=>this.setState({anRegime:id})})),
+      anEscopos:[["op","Operação selecionada"],["todas","Todas as operações"]].map(([id,label])=>({label, bg:s.anEscopo===id?"#EEF2FF":"#fff", fg:s.anEscopo===id?"#1D4ED8":"#374151", borda:s.anEscopo===id?"#A5B4FC":"#D8DFEE", onClick:()=>this.setState({anEscopo:id})})),
+      anGraficos:[
+        {titulo:"Faturamento", total:formatBRL(atual.faturamento), barras:grafico("faturamento","#2563EB")},
+        {titulo:"Receita líquida", total:formatBRL(atual.receita), barras:grafico("receita","#0D9488")},
+        {titulo:"Custo do mês (despesas + passivo + pró-labore)", total:formatBRL(atual.custo), barras:grafico("custo","#D97706")},
+        {titulo:"Resultado final", total:formatBRL(atual.lucroFinal), barras:grafico("lucroFinal","#16A34A","#DC2626")}],
+      anPos: pos.length ? pos : ["Ainda não há dados suficientes para comparar."], anNeg: neg.length ? neg : ["Nenhum ponto de atenção no mês."],
+      anTop: top.map(x=>({label:x.label, valor:formatBRL(x.v), larg:Math.max(2, Math.round(x.v/maxTop*100))+"%"})), anTemTop: top.length>0,
+      anTabela: res.map(r=>({mes:MESC[r.mes]+"/"+String(r.ano).slice(2), fat:formatBRL(r.faturamento), rec:formatBRL(r.receita), custo:formatBRL(r.custo), res:formatBRL(r.lucroFinal), resCor:r.lucroFinal<0?"#DC2626":"#16A34A", mg: r.faturamento ? P(r.lucroFinal/r.faturamento) : "—"})).reverse(),
+    };
+  }
+  // ---------- Faturas › Cartões mês a mês ----------
+  cmCarregar(){
+    if(!API_BASE_URL){ this.setState({cmHist:(this.state.cartaoChecks||[]).map(k=>({nome:k.nome, comp:String(k.comp).slice(0,7), valor:+k.valor||0, conferido:!!k.conferido})), cmCarregado:true}); return; }
+    apiFetch("/api/cartoes/historico").then(r=>this.setState({cmHist:(r&&r.itens)||[], cmCarregado:true, cmErro:""}))
+      .catch(e=>this.setState({cmCarregado:true, cmErro: /404/.test(e.message) ? "Publique o server.js novo para ver o histórico dos cartões." : "Não foi possível carregar o histórico ("+e.message+")."}));
+  }
+  cmVals(){
+    const s = this.state;
+    if(this.viewEfetiva()!=="faturas" || s.faturaSub!=="cartoesmes") return {isCm:false};
+    if(!s.cmCarregado && !this._cmPedido){ this._cmPedido = true; setTimeout(()=>this.cmCarregar(), 0); }
+    if(!s.cp && !s.cpCarregando) setTimeout(()=>this.cpCarregar(), 0);
+    const MESC = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"], lbl = m=>MESC[+m.slice(5,7)-1]+"/"+m.slice(2,4);
+    const hoje = new Date(), mesAtual = hoje.getFullYear()+"-"+String(hoje.getMonth()+1).padStart(2,"0");
+    const add = (m,k)=>{ const d = new Date(+m.slice(0,4), +m.slice(5,7)-1+k, 1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); };
+    const passados = []; for(let k=-11; k<=0; k++) passados.push(add(mesAtual, k));
+    const h = (s.cmHist||[]).filter(x=>passados.includes(x.comp));
+    const nomes = [...new Set(h.map(x=>x.nome))].sort((a,b)=>a.localeCompare(b));
+    const tot = passados.map(m=>h.filter(x=>x.comp===m).reduce((t,x)=>t+(+x.valor||0),0));
+    const comValor = tot.filter(v=>v>0), media = comValor.length ? comValor.reduce((a,b)=>a+b,0)/comValor.length : 0;
+    const max = Math.max(1, ...tot);
+    const C = window.ConfCartao, cp = s.cp || (this.cpVazio ? this.cpVazio() : {faturas:{}});
+    let P = {meses:[], porMes:{}, cartoes:[]};
+    try{ if(C) P = C.projetar(Object.entries(cp.faturas||{}).map(([id,f])=>({...f, id})), this.cpRegras ? this.cpRegras() : {}); }catch(e){}
+    const futuros = []; for(let k=1; k<=6; k++) futuros.push(add(mesAtual, k));
+    const fut = futuros.map(m=>P.porMes[m]||0), maxF = Math.max(1, ...fut);
+    const linhas = nomes.map(n=>{ const v = passados.map(m=>h.filter(x=>x.nome===n && x.comp===m).reduce((t,x)=>t+(+x.valor||0),0)); const t = v.reduce((a,b)=>a+b,0);
+      return {nome:n, celulas:v.map(x=>x ? formatMoeda(x).replace("R$ ","") : "–"), total:formatMoeda(t).replace("R$ ",""), part: tot.reduce((a,b)=>a+b,0) ? Math.round(t/tot.reduce((a,b)=>a+b,0)*100)+"%" : "–", t}; })
+      .sort((a,b)=>b.t-a.t);
+    // Comentários
+    const notas = [], ult = tot[tot.length-1], penult = tot[tot.length-2];
+    if(ult && media) notas.push({txt:"Faturas de "+lbl(mesAtual)+": "+formatBRL(ult)+", "+(ult>=media ? ((ult/media-1)*100).toFixed(0)+"% acima" : ((1-ult/media)*100).toFixed(0)+"% abaixo")+" da média mensal ("+formatBRL(media)+").", cor: ult>media*1.1 ? "#B42318" : "#047857"});
+    if(penult && ult) notas.push({txt:"Variação sobre "+lbl(add(mesAtual,-1))+": "+(ult>=penult?"+":"−")+formatBRL(Math.abs(ult-penult))+".", cor: ult>penult ? "#B42318" : "#047857"});
+    if(linhas.length){ const a = linhas[0], soma = tot.reduce((x,y)=>x+y,0); if(soma && a.t/soma>0.35) notas.push({txt:a.nome+" concentra "+Math.round(a.t/soma*100)+"% de tudo o que foi pago em cartão no período.", cor:"#B54708"}); }
+    const f3 = fut.slice(0,3).reduce((a,b)=>a+b,0);
+    if(f3) notas.push({txt:"Já comprometido nos próximos 3 meses (parcelas da agência): "+formatBRL(f3)+(media ? " — "+Math.round(f3/(media*3)*100)+"% da média de 3 meses de fatura." : "."), cor: media && f3>media*1.5 ? "#B42318" : "#475569"});
+    if(!notas.length) notas.push({txt:"Lance os valores no Checklist de cartões (e as faturas na Projeção) para ver a análise.", cor:"#475569"});
+    return {isCm:true, cmErro:s.cmErro, cmMeses:passados.map(lbl), cmLinhas:linhas, cmTotais:tot.map(v=>v ? formatMoeda(v).replace("R$ ","") : "–"),
+      cmTotalGeral: formatMoeda(tot.reduce((a,b)=>a+b,0)).replace("R$ ",""), cmSemDados: !linhas.length,
+      cmBarras: passados.map((m,i)=>({mes:lbl(m), alto:Math.round(tot[i]/max*100)+"%", dica:lbl(m)+": "+formatBRL(tot[i]), cor: m===mesAtual ? "#1D4ED8" : "#93C5FD"})),
+      cmFut: futuros.map((m,i)=>({mes:lbl(m), alto:Math.round(fut[i]/maxF*100)+"%", dica:lbl(m)+": "+formatBRL(fut[i]), valor: fut[i] ? formatBRLCurto(fut[i]) : "–"})),
+      cmFutCartoes: (P.cartoes||[]).map(c=>({nome:c.apelido, celulas:futuros.map(m=>c.porMes[m] ? formatMoeda(c.porMes[m]).replace("R$ ","") : "–")})), cmTemFut: (P.cartoes||[]).length>0,
+      cmMediaTxt: formatBRL(media), cmNotas:notas};
+  }
+  // ---------- Comercial › Check-in ----------
+  ckCarregar(){
+    if(!API_BASE_URL){ const l = lerJSON("grupoAzul_checkin_v1", {}); this.setState({ckViagens:(l.viagens||[]).filter(t=>t.data>=new Date(Date.now()-3*3600e3).toISOString().slice(0,10)), ckFones:l.fones||{}, ckFeitos:l.feitos||{}, ckArquivo:l.arquivo||"", ckImportadoEm:l.em||null, ckCarregado:true}); return; }
+    apiFetch("/api/checkin").then(r=>{ if(!r) return; this.setState({ckViagens:r.viagens||[], ckFones:r.telefones||{}, ckFeitos:r.feitos||{}, ckArquivo:r.arquivo||"", ckImportadoEm:r.importadoEm, ckCarregado:true, ckErro:""}); })
+      .catch(e=>this.setState({ckCarregado:true, ckErro: /404/.test(e.message) ? "O servidor ainda não tem o módulo de check-in: publique o server.js e o checkin.js novos." : "Não foi possível carregar as viagens ("+e.message+")."}));
+  }
+  ckLocal(patch){ const s = this.state; const l = {viagens:s.ckViagens, fones:s.ckFones, feitos:s.ckFeitos, arquivo:s.ckArquivo, em:s.ckImportadoEm, ...patch}; try{ localStorage.setItem("grupoAzul_checkin_v1", JSON.stringify(l)); }catch(e){} }
+  async ckImportar(e){
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
+    this.setState({ckLendo:true, ckErro:"", ckMsg:""});
+    try{
+      const regs = await pdfCheckin(f);
+      if(!regs) throw new Error("Este PDF não é o relatório \"SISTEMA DRE - CHECK IN\".");
+      const viagens = ckFuturos(regs);
+      const passados = regs.length;
+      if(API_BASE_URL) await apiFetch("/api/checkin/viagens", {method:"PUT", body:JSON.stringify({viagens, arquivo:f.name})});
+      else this.ckLocal({viagens, arquivo:f.name, em:new Date().toISOString()});
+      const porCia = {}; viagens.forEach(t=>{ const k = t.ciaCheckin ? CK_CIAS[t.ciaCheckin].nome : "outras"; porCia[k] = (porCia[k]||0)+1; });
+      this.setState({ckLendo:false, ckViagens:viagens, ckArquivo:f.name, ckImportadoEm:new Date().toISOString(),
+        ckMsg: passados+" linhas lidas · "+viagens.length+" trechos a partir de hoje ("+Object.entries(porCia).map(([k,v])=>k+" "+v).join(", ")+"). Os voos que já passaram foram ignorados."});
+      if(API_BASE_URL) this.ckCarregar();
+    }catch(err){ this.setState({ckLendo:false, ckErro:err.message || "Não foi possível ler o relatório."}); }
+  }
+  async ckImportarFones(e){
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if(!f) return;
+    this.setState({ckErro:"", ckMsg:""});
+    try{
+      const p = await lerPlanilha(f);
+      const t = ckTelefonesDe(p);
+      if(!t) throw new Error("Não achei as colunas de telefone e de localizador (ou nome) nesta lista.");
+      const novos = {...t.porLoc}; Object.entries(t.porNome).forEach(([k,v])=>{ novos["n:"+k] = v; });
+      await this.ckSalvarFones(novos);
+      this.setState({ckMsg:Object.keys(novos).length+" telefone(s) importados da lista "+f.name+"."});
+    }catch(err){ this.setState({ckErro:err.message || "Não foi possível ler a lista de telefones."}); }
+  }
+  async ckSalvarFones(novos){
+    const fones = {...this.state.ckFones}; Object.entries(novos).forEach(([k,v])=>{ const d = String(v||"").replace(/\D/g,""); if(d.length>=10) fones[k] = d; else delete fones[k]; });
+    this.setState({ckFones:fones});
+    if(API_BASE_URL) await apiFetch("/api/checkin/telefones", {method:"PUT", body:JSON.stringify({telefones:novos})});
+    else this.ckLocal({fones});
+  }
+  ckFoneDe(t){ const f = this.state.ckFones; return f[t.loc] || f["n:"+normTxt(t.pax)] || ""; }
+  async ckMarcar(t, feito){
+    const feitos = {...this.state.ckFeitos}; if(feito) feitos[t.id] = {em:new Date().toISOString(), por:(this.state.session||{}).email||""}; else delete feitos[t.id];
+    this.setState({ckFeitos:feitos});
+    try{ if(API_BASE_URL) await apiFetch("/api/checkin/feito", {method:"POST", body:JSON.stringify({id:t.id, feito})}); else this.ckLocal({feitos}); }
+    catch(e){ this.setState({ckErro:"Não foi possível salvar a marcação ("+e.message+")."}); }
+  }
+  // Clique no localizador: copia para colar no site da cia (Ctrl+V).
+  ckCopiar(t){
+    const fim = ok=>{ this.setState({ckCopiado:t.id, ckMsg: ok ? "" : "Não consegui copiar automaticamente. Localizador: "+t.loc}); clearTimeout(this._ckCop); this._ckCop = setTimeout(()=>this.setState({ckCopiado:null}), 2000); };
+    try{ navigator.clipboard.writeText(t.loc).then(()=>fim(true), ()=>{ fim(this.ckCopiarAntigo(t.loc)); }); }
+    catch(e){ fim(this.ckCopiarAntigo(t.loc)); }
+  }
+  ckCopiarAntigo(txt){
+    try{ const ta = document.createElement("textarea"); ta.value = txt; ta.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; }catch(e){ return false; }
+  }
+  ckAbrir(t){
+    const url = ckLinkCheckin(t); if(!url) return;
+    const temExt = document.documentElement.getAttribute("data-ga-checkin")==="1";
+    window.open(url, "_blank", "noopener");
+    if(!temExt){ try{ navigator.clipboard.writeText(t.loc).catch(()=>this.ckCopiarAntigo(t.loc)); }catch(e){ this.ckCopiarAntigo(t.loc); }
+      this.setState({ckMsg:"Localizador "+t.loc+" copiado (cole com Ctrl+V no site da cia). Com a extensão \"Check-in Grupo Azul\" instalada, o site já abre preenchido."}); }
+  }
+  ckVals(){
+    const s = this.state;
+    if(this.moduloEfetivo()!=="comercial" || this.comSubAtual()!=="checkin") return {isCk:false};
+    if(!s.ckCarregado && !this._ckPedido){ this._ckPedido = true; setTimeout(()=>this.ckCarregar(), 0); }
+    const pode = this.permAba("checkin")==="editar";
+    const agora = Date.now(), hoje = new Date(agora-3*3600e3).toISOString().slice(0,10);
+    const dia = n=>new Date(Date.parse(hoje+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+    const limite = dia(s.ckDias), fimSemana = dia(7 - new Date(hoje+"T12:00:00Z").getUTCDay()), fimMes = hoje.slice(0,7)+"-31";
+    const busca = normTxt(s.ckBusca);
+    const todos = s.ckViagens.filter(t=>t.data>=hoje);
+    const lista = todos.filter(t=>t.data<=limite)
+      .filter(t=>s.ckCia==="todas" ? true : s.ckCia==="outras" ? !t.ciaCheckin : t.ciaCheckin===s.ckCia)
+      .filter(t=>!busca || normTxt(t.pax+" "+t.loc+" "+t.origem+" "+t.destino+" "+t.voo).includes(busca))
+      .filter(t=>!(s.ckOcultarFeitos && s.ckFeitos[t.id]));
+    const temExt = document.documentElement.getAttribute("data-ga-checkin")==="1";
+    const MES = ["JAN","FEV","MAR","ABR","MAI","JUN","JUL","AGO","SET","OUT","NOV","DEZ"];
+    const itens = lista.map(t=>{
+      const c = CK_CIAS[t.ciaCheckin], p = ckPassageiro(t.pax), fone = this.ckFoneDe(t), feito = s.ckFeitos[t.id];
+      const saida = Date.parse(t.data+"T"+(t.partida||"00:00")+":00-03:00");
+      const abre = c ? saida - c.abre*3600e3 : null, dias = Math.round((Date.parse(t.data+"T00:00:00Z")-Date.parse(hoje+"T00:00:00Z"))/864e5);
+      let st, stCor, stBg;
+      if(feito){ st = "Check-in feito"; stCor = "#047857"; stBg = "#ECFDF3"; }
+      else if(!c){ st = "Cia sem atalho"; stCor = "#667085"; stBg = "#F2F4F7"; }
+      else if(agora>=abre){ st = "Check-in aberto"; stCor = "#B42318"; stBg = "#FEF3F2"; }
+      else { const h = Math.ceil((abre-agora)/3600e3); st = "Abre em "+(h>=48 ? Math.round(h/24)+" dias" : h+"h"); stCor = "#1D4ED8"; stBg = "#EFF4FF"; }
+      const fk = t.loc, edit = s.ckFoneEdit[fk];
+      const copiado = s.ckCopiado===t.id;
+      return {locTxt: copiado ? t.loc+" ✓ copiado" : t.loc, locBg: copiado ? "#DCFCE7" : "#F5F3FF", onCopiarLoc:()=>this.ckCopiar(t),
+        dia:t.data.slice(8,10), mes:MES[+t.data.slice(5,7)-1], nome:ckTitulo((p.nome ? p.nome.split(" ")[0]+" " : "")+p.sobrenome), pax:ckTitulo(t.pax),
+        quando: dias===0 ? "Hoje" : dias===1 ? "Amanhã" : "Em "+dias+" dias", st, stCor, stBg,
+        loc:t.loc, ciaNome: c ? c.nome : t.cia, ciaCor: c ? c.cor : "#475569",
+        voo: [t.cia+(t.voo?" "+t.voo:""), (t.origem||"?")+" → "+(t.destino||"?"), t.partida ? t.partida+(t.chegada?" – "+t.chegada:"") : "horário não informado"].join(" · "),
+        temCheckin: !!c, ckLabel: c ? "Check-in "+c.nome : "", ckCor: c ? c.cor : "#1D4ED8", onCheckin:()=>this.ckAbrir(t),
+        temFone: !!fone && edit==null, foneTxt: fone ? fone.replace(/^55/,"").replace(/^(\d{2})(\d{4,5})(\d{4})$/,"($1) $2-$3") : "",
+        whatsUrl: fone ? ckWhatsUrl(fone, ckMensagem(t)) : "", editFone: !fone || edit!=null, foneValor: edit!=null ? edit : "", pode,
+        onFone:(e)=>{ const v = e.target.value; this.setState(st2=>({ckFoneEdit:{...st2.ckFoneEdit, [fk]:v}})); },
+        onFoneFim:()=>{ const v = (this.state.ckFoneEdit[fk]||"").trim(); this.setState(st2=>{ const x = {...st2.ckFoneEdit}; delete x[fk]; return {ckFoneEdit:x}; }); if(v) this.ckSalvarFones({[fk]:v}); },
+        onEditarFone:()=>this.setState(st2=>({ckFoneEdit:{...st2.ckFoneEdit, [fk]:fone}})),
+        feitoTxt: feito ? "Desmarcar" : "Marcar feito", onFeito:()=>this.ckMarcar(t, !feito),
+        feitoBg: feito ? "#fff" : "#ECFDF3", feitoCor: feito ? "#374151" : "#027A48", feitoBorda: feito ? "#D8DFEE" : "#ABEFC6", opac: feito ? .6 : 1};
+    });
+    const conta = f=>todos.filter(f).length;
+    const imp = s.ckImportadoEm ? new Date(s.ckImportadoEm).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}) : "";
+    return {isCk:true, ckPode:pode, ckSemPerm:!pode, ckErro:s.ckErro, ckMsg:s.ckMsg,
+      ckInfo: s.ckArquivo ? "Relatório "+s.ckArquivo+(imp?" · importado em "+imp:"")+" · "+todos.length+" trechos a partir de hoje" : "Nenhum relatório importado ainda.",
+      ckExtTxt: temExt ? "Extensão Check-in Grupo Azul instalada: o site da cia abre preenchido." : "Extensão não detectada neste navegador: o botão abre o site da cia e copia o localizador.",
+      ckExtCor: temExt ? "#047857" : "#B54708",
+      ckBotao: s.ckLendo ? "Lendo o relatório…" : "Importar relatório de check-in (PDF)",
+      onCkArquivo:(e)=>this.ckImportar(e), onCkFones:(e)=>this.ckImportarFones(e),
+      ckDiasOps:[7,15,30,60].map(n=>({label:n+" dias", bg: s.ckDias===n ? "#1D4ED8" : "#fff", fg: s.ckDias===n ? "#fff" : "#374151", borda: s.ckDias===n ? "#1D4ED8" : "#D8DFEE", onClick:()=>this.setState({ckDias:n})})),
+      ckCiaOps:[["todas","Todas"],["azul","Azul"],["latam","LATAM"],["gol","GOL"],["outras","Outras"]].map(([id,label])=>({label, bg: s.ckCia===id ? "#EEF2FF" : "#fff", fg: s.ckCia===id ? "#1D4ED8" : "#374151", borda: s.ckCia===id ? "#A5B4FC" : "#D8DFEE", onClick:()=>this.setState({ckCia:id})})),
+      ckBusca:s.ckBusca, onCkBusca:(e)=>this.setState({ckBusca:e.target.value}),
+      ckOcultarTxt: s.ckOcultarFeitos ? "Mostrar os já feitos" : "Ocultar os já feitos", onCkOcultar:()=>this.setState({ckOcultarFeitos:!s.ckOcultarFeitos}),
+      ckKpis:[["Hoje", conta(t=>t.data===hoje), "#B42318"], ["Esta semana", conta(t=>t.data<=fimSemana), "#B54708"], ["Este mês", conta(t=>t.data<=fimMes), "#1D4ED8"],
+        ["Check-in aberto agora", conta(t=>{ const c = CK_CIAS[t.ciaCheckin]; return c && !s.ckFeitos[t.id] && agora >= Date.parse(t.data+"T"+(t.partida||"00:00")+":00-03:00") - c.abre*3600e3; }), "#7C3AED"]]
+        .map(([label, n, cor])=>({label, n:String(n), cor})),
+      ckItens:itens, ckVazio:!itens.length, ckVazioTxt: !s.ckCarregado ? "Carregando…" : !todos.length ? "Importe o relatório \"SISTEMA DRE - CHECK IN\" do Wintour para ver as próximas viagens." : "Nenhuma viagem com esses filtros.",
+    };
+  }
   // ---------- Comercial › Calendário de grupos ----------
   grLocal(){ return lerJSON(LS_GRUPOS, {grupos:[], emissores:[]}); }
   grGravarLocal(grLista, grEmissores){ try{ localStorage.setItem(LS_GRUPOS, JSON.stringify({grupos:grLista, emissores:grEmissores})); }catch(e){} }
@@ -6526,7 +7075,7 @@ class Component extends DCLogic {
       recResumo: recOk + " de " + recRows.length + " confirmados",
       recPct: (recRows.length ? Math.round(recOk/recRows.length*100) : 0) + "%",
       recPendenteValor: formatMoeda(recPend),
-      isFatLanc: isFaturas && !isFatCheck && !["recebimentos","apuracao","cadastros","projecao"].includes(s.faturaSub), isFatCheck,
+      isFatLanc: isFaturas && !isFatCheck && !["recebimentos","apuracao","cadastros","projecao","cartoesmes"].includes(s.faturaSub), isFatCheck,
       isFatRec: isFaturas && s.faturaSub==="recebimentos", isFatApur: isFaturas && s.faturaSub==="apuracao", isFatCad: isFaturas && s.faturaSub==="cadastros",
       recVazio: recRows.length===0, apurVazio: faturaResumoRows.length===0,
       fatMostraComp: isFaturas && !isFatCheck && s.faturaSub!=="cadastros" && s.faturaSub!=="projecao",
@@ -6618,7 +7167,7 @@ class Component extends DCLogic {
       ncValor: formatMoeda(s.ncValorRaw), onNcValor: (e)=>this.setState({ncValorRaw: parseMoedaInput(e.target.value)}),
       onAddCartao: ()=>this.addCartao(),
       cartaoExportLabel: "Trazer cartões de " + compLabelISO(compShift(s.cartaoComp, -1)),
-      fatSubTitulo: ({recebimentos:"Recebimentos", apuracao:"Apuração", cartoes:"Checklist de cartões", projecao:"Projeção de cartões", cadastros:"Cadastro"})[s.faturaSub] || "Lançamentos",
+      fatSubTitulo: ({recebimentos:"Recebimentos", apuracao:"Apuração", cartoes:"Checklist de cartões", cartoesmes:"Cartões mês a mês", projecao:"Projeção de cartões", cadastros:"Cadastro"})[s.faturaSub] || "Lançamentos",
       fatBadges: {lancamentos: fatPendentes || 0, recebimentos: Math.max(0, recRows.length - recOk), cartoes: (alertaVenc + alertaProx) || 0},
       onExportCartoesAnterior: ()=>this.transferirCartoes(),
       faturaTipoOptions: fatTipoOptions,
