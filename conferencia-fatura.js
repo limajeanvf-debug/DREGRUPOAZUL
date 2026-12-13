@@ -4,8 +4,9 @@ const CONF_TIPOS = [
   {id:"azul_linhas", label:"Faturas Azul Linhas", pronto:true, desc:"Envie a fatura da Azul Linhas Aéreas (arquivo 1, PDF ou planilha) e o relatório de vendas do sistema (arquivo 2). Cada bilhete da fatura é ligado à venda pelo localizador (RLOC) e recebe o número da venda e a filial. Quando a venda não é encontrada, os campos ficam em branco. Digite a NC e exporte para o Excel."},
   {id:"azul_viagens", label:"Faturas Azul Viagens", pronto:true, desc:"Envie a fatura RAV da Azul Viagens (arquivo 1, PDF ou planilha) e o relatório de vendas do sistema (arquivo 2). Cada booking da fatura é ligado à venda pelo localizador e recebe o número da venda e a filial. Quando a venda não é encontrada, os campos ficam em branco. Digite a NC e exporte para o Excel."},
   {id:"skyteam", label:"Faturas Skyteam", pronto:false},
-  {id:"salinas", label:"Faturas Salinas", pronto:true, desc:"Envie a fatura da Salinas Tour (arquivo 1, PDF ou planilha) e o relatório de vendas do sistema (arquivo 2). Cada item da fatura é ligado à venda pelo localizador (ou pelo bilhete, se for a coluna com valores em comum) e recebe o número da venda e a filial. Quando a venda não é encontrada, os campos ficam em branco. Digite a NC e exporte para o Excel."},
+  {id:"salinas", label:"Faturas Salinas", pronto:true, desc:"Envie a fatura da Salinas Tour (arquivo 1, PDF ou planilha; lê o layout antigo e o novo, com bilhetes agrupados por Cia) e o relatório de vendas do sistema (arquivo 2). Cada item da fatura é ligado à venda pelo localizador (ou pelo bilhete, se for a coluna com valores em comum) e recebe o número da venda e a filial. Quando a venda não é encontrada, os campos ficam em branco. Digite a NC e exporte para o Excel."},
   {id:"flytour", label:"Faturas Flytour", pronto:false},
+  {id:"cartao", label:"Faturas Cartão de Crédito", pronto:true, desc:"Envie as faturas do cartão (PDF; pode ser mais de uma, com ou sem senha. Layouts prontos: C6, Nubank, Itaú, Bradesco, Sicoob, Digio, PicPay, Mercado Pago, Riachuelo/Midway e Brasilcard) e o relatório \"Conferência\" do sistema de vendas (arquivo 2). A fatura é lida na íntegra: compras de viagem, outras compras, juros, multas, IOF, tarifas e pagamentos, com um resumo por cartão para comparar os encargos. As compras de viagem são ligadas à venda pelo localizador (RLOC) e recebem o número da venda e a filial; quando a venda não é encontrada, os campos ficam em branco. Digite a NC de cada fatura e exporte para o Excel."},
 ];
 function confNorm(s){ return String(s==null?"":s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[º°.]/g," ").replace(/\s+/g," ").trim(); }
 function confChave(v){
@@ -126,6 +127,33 @@ function pdfFaturaSkyteam(L){
   });
   return {cab, linhas};
 }
+// Fatura da Salinas Tour, layout novo (Benner/Stimulsoft, "BILHETES" por Cia): cada bilhete ocupa 3 linhas —
+// rota + nº do bilhete; passageiro + emissão + 13 valores; data do voo + localizador (às vezes com sufixo "-1").
+function pdfFaturaSalinas2(L){
+  const txt = L.map(t=>t.map(i=>i.s).join(" ")).join("\n");
+  const mF = txt.match(/N[º°o]\s*Fatura:?\s*(\d+)/i), fatura = mF ? mF[1] : "";
+  const cab = ["Cia","Tipo","Passageiro","Rota","Emissão","Data do voo","Bilhete","Localizador","Localizador na fatura",
+    "Tarifa","Taxa","RAV repassado","Comissão","Incentivo","Desconto","Fee","TxAdmCrt","TxDU","Líquido","Tarifa cartão","Taxa cartão","TxDU cartão","Nº fatura"];
+  const DATA = /^\d{2}\/\d{2}\/\d{4}$/;
+  const linhas = []; let cia = "", tipo = "";
+  L.forEach((t, k)=>{
+    const linha = t.map(i=>i.s).join(" ");
+    const mc = linha.match(/^Cia\s*:\s*(.+?)\s*Tipo\s*:\s*(\S+)/i);
+    if(mc){ cia = mc[1].replace(/\s+/g,""); tipo = mc[2]; return; }
+    const kd = t.findIndex(i=>DATA.test(i.s));
+    if(kd<1) return;
+    const nums = t.slice(kd+1).map(i=>pdfNum(i.s));
+    if(nums.length<13 || nums.some(n=>n===null)) return;
+    const pag = t[0].p;
+    const acima = L[k-1] && L[k-1][0].p===pag ? L[k-1] : [], abaixo = L[k+1] && L[k+1][0].p===pag ? L[k+1] : [];
+    const tkt = acima.find(i=>/^\d{10,13}$/.test(i.s)), rota = acima.find(i=>/^[A-Z]{3}(\/[A-Z]{3})+$/.test(i.s));
+    const voo = abaixo.find(i=>DATA.test(i.s)), loc = abaixo.find(i=>/^[A-Z0-9]{5,8}(-\d+)?$/.test(i.s) && !DATA.test(i.s));
+    const locFat = loc ? loc.s : "";
+    linhas.push([cia, tipo, t.slice(0,kd).map(i=>i.s).join(" "), rota ? rota.s : "", t[kd].s, voo ? voo.s : "", tkt ? tkt.s : "",
+      locFat.replace(/-\d+$/,""), locFat, ...nums.slice(0,13), fatura]);
+  });
+  return {cab, linhas};
+}
 // Fatura da Salinas Tour: cada item tem uma linha de valores e um bloco abaixo com Loc, Pax, Fornecedor e Produto.
 function pdfFaturaSalinas(L){
   const txt = L.map(t=>t.map(i=>i.s).join(" ")).join("\n");
@@ -160,6 +188,45 @@ function pdfFaturaSalinas(L){
   fechar();
   return {cab, linhas};
 }
+// Relatório "CONFERÊNCIA" do sistema interno (Venda Nº / Data / Filial / Cia / Localizador / Total / Fornecedor).
+// Cada venda é uma linha; Cia, Localizador, Total e Fornecedor podem quebrar numa linha logo abaixo (≈8 pt).
+// Sem este leitor, o Localizador saía colado ao Total ("13FXL6 3.423,95") e nunca casava com a fatura.
+function pdfRelConferencia(L){
+  const cab = ["Venda Nº","Data venda","Filial","Cia","Localizador","Total","Fornecedor"];
+  const pos = {};
+  L.forEach(t=>{
+    const p = t[0].p; if(pos[p]) return;
+    const loc = t.find(i=>/^Localizador/i.test(i.s));
+    if(!loc) return;
+    const x = s=>{ const it = t.find(i=>i.s.toLowerCase().startsWith(s)); return it ? it.x : null; };
+    pos[p] = {y:t[0].y, data:x("data"), filial:x("filial"), cia:x("cia"), loc:loc.x, forn:x("cod")};
+  });
+  const pad = Object.values(pos)[0];
+  if(!pad || pad.data==null || pad.filial==null || pad.cia==null || pad.forn==null) return null;
+  const linhas = []; let ult = null;
+  L.forEach(t=>{
+    const p = t[0].p, P = pos[p] || pad;
+    if(pos[p] && t[0].y >= pos[p].y - 1) return;
+    const vistos = new Set(), its = t.filter(i=>{ const k = i.s+"|"+Math.round(i.x); if(vistos.has(k)) return false; vistos.add(k); return true; });
+    const col = x=> x < P.data-2 ? 0 : x < P.filial-2 ? 1 : x < P.cia-2 ? 2 : x < P.loc-2 ? 3 : x < P.loc+40 ? 4 : x < P.forn-2 ? 5 : 6;
+    const cel = [[],[],[],[],[],[],[]];
+    its.forEach(i=>cel[col(i.x)].push(i.s));
+    const ehVenda = cel[0].length===1 && /^\d+$/.test(cel[0][0]) && cel[1].some(s=>/^\d{2}\/\d{2}\/\d{2,4}$/.test(s));
+    if(ehVenda){
+      ult = {p, y:t[0].y, c:cel.map(c=>c.slice())};
+      linhas.push(ult);
+    } else if(ult && ult.p===p && ult.y - t[0].y > 0 && ult.y - t[0].y < 8.95 && !cel[0].length && !cel[1].length){
+      cel.forEach((v,j)=>{ if(v.length) ult.c[j].push(...v); });
+    } else ult = null;
+  });
+  const junto = new Set([4,5]);
+  const rows = linhas.map(l=>l.c.map((v,j)=>{
+    const s = v.join(junto.has(j) ? "" : " ").trim();
+    if(j===5){ const n = pdfNum(s); return n===null ? s : n; }
+    return s;
+  }));
+  return {cab, linhas:rows};
+}
 // Relatório em tabela (ex.: conferência do sistema): colunas pela posição do cabeçalho.
 function pdfTabela(L){
   const h = L.findIndex(t=>t.length>=3 && t.filter(i=>/[A-Za-zÀ-ú]{2}/.test(i.s) && pdfNum(i.s)===null).length>=3);
@@ -184,10 +251,12 @@ async function lerPdf(file){
   catch(e){ throw new Error("Não foi possível abrir o PDF. Verifique a conexão com a internet e tente de novo."); }
   if(!L.length) throw new Error("Este PDF não tem texto (parece escaneado). Use a versão em Excel/CSV ou um PDF gerado pelo sistema.");
   const txt = L.map(t=>t.map(i=>i.s).join(" ")).join("\n");
-  const r = (/SALINAS TOUR/i.test(txt) && /\bSeq\b/.test(txt)) ? pdfFaturaSalinas(L)
+  const r = (/SALINAS TOUR/i.test(txt) && /TKT\/Loc/i.test(txt)) ? pdfFaturaSalinas2(L)
+    : (/SALINAS TOUR/i.test(txt) && /\bSeq\b/.test(txt)) ? pdfFaturaSalinas(L)
     : (/Bilhete - Passageiro/.test(txt) && /SKYPLUS|SkyTeam/i.test(txt)) ? pdfFaturaSkyteam(L)
     : (/Booking/.test(txt) && /\bRAV\b/.test(txt)) ? pdfFaturaAzulViagens(L)
-    : (/Factura N|Fatura N/i.test(txt) && /RLOC/.test(txt)) ? pdfFaturaAzul(L) : pdfTabela(L);
+    : (/Factura N|Fatura N/i.test(txt) && /RLOC/.test(txt)) ? pdfFaturaAzul(L)
+    : (/CONFER[ÊE]NCIA/i.test(txt) && /Localizador\/C[óo]d/i.test(txt)) ? (pdfRelConferencia(L) || pdfTabela(L)) : pdfTabela(L);
   if(!r || !r.linhas.length) throw new Error("Não encontrei uma tabela neste PDF. Use a versão em Excel ou CSV.");
   return {nome:file.name, cab:r.cab, linhas:r.linhas};
 }
@@ -222,7 +291,7 @@ function lerPlanilha(file){
         const cab = Array.from({length:largura}, (_,i)=>String((aoa[h]||[])[i]==null?"":(aoa[h]||[])[i]).trim() || ("Coluna "+(i+1)));
         const linhas = aoa.slice(h+1).filter(row=>row.some(c=>String(c).trim()!==""));
         if(!linhas.length){ falha(new Error("A planilha não tem linhas de dados.")); return; }
-        ok({nome:file.name, cab, linhas});
+        ok({nome:file.name, cab, linhas, topo: aoa.slice(0, h).map(r=>r.filter(c=>String(c).trim()!=="").join(" ")).filter(Boolean).join(" | ")});
       }catch(e){ falha(new Error("Arquivo não reconhecido. Use .xlsx, .xls ou .csv.")); }
     };
     r.readAsArrayBuffer(file);

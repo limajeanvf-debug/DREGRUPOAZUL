@@ -32,7 +32,7 @@ function totalDebts(debts, year, month){
 }
 function catSum(cat, unit, year, month){
   let s = 0;
-  for(const r of DETAIL_ROWS) if(r.cat===cat && (!r.tipo || r.tipo===unit.tipo)) s += getVal(unit,r.id,year,month);
+  for(const r of DETAIL_ROWS) if(r.cat===cat && (!r.tipo || r.tipo===unit.tipo) && (!r.loja || r.loja===unit.name)) s += getVal(unit,r.id,year,month);
   if(cat==="passivo") for(const cr of getPeriodCredores(unit,year,month)) s += getVal(unit,cr.id,year,month);
   if(cat==="outras_despesas") for(const it of getPeriodOutras(unit,year,month)) s += getVal(unit,it.id,year,month);
   return s;
@@ -86,4 +86,11 @@ function cumulativeLucro(unit, year, month){
     for(let m=0; m<=maxM; m++) total += computeUnitMonth(unit,y,m).lucroFinal;
   }
   return total;
+}
+// Valor curto para rótulos de gráfico: R$ 12,3 mil · R$ 1,2 mi.
+function formatBRLCurto(v){
+  const a = Math.abs(v||0), s = v<0 ? "-" : "";
+  if(a>=1e6) return s+"R$ "+(a/1e6).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mi";
+  if(a>=1e3) return s+"R$ "+(a/1e3).toLocaleString("pt-BR",{maximumFractionDigits:1})+" mil";
+  return s+"R$ "+Math.round(a);
 }
