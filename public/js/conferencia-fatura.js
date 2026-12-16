@@ -49,18 +49,33 @@ function pdfNum(s){ const t = String(s).replace(/\s/g,""); if(/^-?\d{1,3}(\.\d{3
 function pdfFaturaAzul(L){
   const cab = ["Tipo","RLOC","Passageiro","Nº TKT","Data","Tarifa à vista","Tarifa crédito","Taxas à vista","Taxas crédito","DU à vista","DU crédito","CC DU","Comissão","Incentivo","Valor líquido","Observações"];
   const linhas = []; let tipo = "", rloc = "", ativo = false;
-  L.forEach(t=>{
+  const ehBilhete = t=>{ const k = t.findIndex(i=>/^\d{10,13}$/.test(i.s)); return k>=0 && t[k+1] && /^\d{2}\/\d{2}\/\d{4}$/.test(t[k+1].s) ? k : -1; };
+  // Nome longo quebra em duas linhas: a 1ª parte fica logo acima do bilhete e a 2ª logo abaixo (a ~5,6 pt),
+  // e a linha do bilhete vem sem nome. Essas partes não podem ser lidas como RLOC.
+  const perto = (a, b)=>a && b && a[0].p===b[0].p && Math.abs(a[0].y-b[0].y) < 9;
+  const usada = new Set();
+  L.forEach((t, n)=>{
+    if(usada.has(n)) return;
     const txt = t.map(i=>i.s).join(" ");
     if(/^Vendas:/i.test(txt)){ tipo = "Venda"; ativo = true; return; }
     if(/^Reembolso/i.test(txt)){ tipo = "Reembolso"; ativo = true; return; }
     if(/^(Subtotal|TOTAL GERAL)/i.test(txt)){ ativo = false; return; }
     if(!ativo) return;
-    const k = t.findIndex(i=>/^\d{10,13}$/.test(i.s));
-    if(k>0 && t[k+1] && /^\d{2}\/\d{2}\/\d{4}$/.test(t[k+1].s)){
+    const k = ehBilhete(t);
+    if(k>=0){
+      let nome = t.slice(0,k).map(i=>i.s).join(" ");
+      if(k===0){
+        const ant = L[n-1], prox = L[n+1], xT = t[0].x;
+        const parte = l=>l && l.length===1 && l[0].x < xT-20 && ehBilhete(l)<0 && !/^(Vendas:|Reembolso|Subtotal)/i.test(l[0].s);
+        const partes = [];
+        if(parte(ant) && perto(ant, t) && /\//.test(ant[0].s)) partes.push(ant[0].s);
+        if(parte(prox) && perto(prox, t)){ partes.push(prox[0].s); usada.add(n+1); }
+        nome = partes.join(" ");
+      }
       const nums = [], obs = [];
-      t.slice(k+2).forEach(i=>{ const n = pdfNum(i.s); if(n!==null && nums.length<10 && !obs.length) nums.push(n); else obs.push(i.s); });
+      t.slice(k+2).forEach(i=>{ const v = pdfNum(i.s); if(v!==null && nums.length<10 && !obs.length) nums.push(v); else obs.push(i.s); });
       while(nums.length<10) nums.push("");
-      linhas.push([tipo, rloc, t.slice(0,k).map(i=>i.s).join(" "), t[k].s, t[k+1].s, ...nums, obs.join(" ")]);
+      linhas.push([tipo, rloc, nome, t[k].s, t[k+1].s, ...nums, obs.join(" ")]);
     } else if(t.length===1 && /^[A-Z0-9]{5,8}$/.test(t[0].s)) rloc = t[0].s;
   });
   return {cab, linhas};

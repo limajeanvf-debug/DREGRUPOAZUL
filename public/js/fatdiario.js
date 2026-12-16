@@ -1,7 +1,7 @@
 // Faturamento diário (Financeiro): leitura das planilhas de cada empresa e cálculos do mês.
 const LS_FD = "grupoAzul_fatdiario_v1";
 const FD_EMPRESAS = [
-  {id:"azul", label:"Azul Viagens", temDU:true, setores:["AZUL VIAGENS - RECIFE","AZUL VIAGENS - ONLINE","AZUL VIAGENS- PATTEO"],
+  {id:"azul", label:"Azul Viagens", temDU:true, setores:["AZUL VIAGENS - RECIFE","AZUL VIAGENS - ONLINE"], excluir:["AZUL VIAGENS- PATTEO","AZUL VIAGENS - PATTEO"],
     dica:"Importe a planilha de faturamento (aba PLANILHA GERAL) ou o PDF do relatório Faturamento Líquido do sistema de vendas (um por setor ou geral). O sistema soma Total tarifa (Total produtos) e Liq. Agência (DU) por setor e dia."},
   {id:"sonho", label:"Sonho Azul", temDU:true, setores:["The Blue- Prime e Grupos","The Blue- Corporativo Brasil Eduardo","Diretoria"], excluir:["DIGISAC"],
     dica:"Importe o PDF do relatório Faturamento Líquido do sistema de vendas ou a planilha (aba PLANILHA GERAL). No PDF, o promotor DIRETORIA vai para Diretoria, EDUARDO para The Blue- Corporativo Brasil Eduardo e os demais para The Blue- Prime e Grupos. Digisac não entra no relatório."},
@@ -78,10 +78,10 @@ function fdLerWorkbook(wb, emp){
 }
 // PDF "Relatório Faturamento Líquido" do sistema de vendas: o setor de cada venda vem da filial (e do promotor ONLINE).
 // Regra das lojas: venda do promotor ONLINE é da Azul Viagens (setor ONLINE), de qualquer filial; a filial 3 sem
-// ONLINE é da Sonho Azul e não entra na Azul Viagens; filial 1 = Recife, filial 2 = Patteo.
+// ONLINE é da Sonho Azul e não entra na Azul Viagens; filial 1 = Recife; a loja Patteo foi fechada e a filial 2, se aparecer, entra em Recife.
 // Total produtos = Total Tarifa · DU = Liq. Agência. Volta {porComp, setores, periodo, parcial:true}: na importação,
 // só os setores presentes no arquivo são substituídos dentro do período do relatório; os outros setores ficam como estão.
-const FD_FILIAL_SETOR = {azul: {"1":"AZUL VIAGENS - RECIFE", "2":"AZUL VIAGENS- PATTEO", "3":null}, online: "AZUL VIAGENS - ONLINE"};
+const FD_FILIAL_SETOR = {azul: {"1":"AZUL VIAGENS - RECIFE", "2":"AZUL VIAGENS - RECIFE", "3":null}, online: "AZUL VIAGENS - ONLINE"};
 // Sonho Azul: o setor vem do promotor (o relatório é todo da filial 3). Quem não está na lista vai para "padrao".
 const FD_PROMOTOR_SETOR = {sonho: {promotores: {"DIRETORIA":"Diretoria", "EDUARDO":"The Blue- Corporativo Brasil Eduardo"}, padrao:"The Blue- Prime e Grupos"}};
 // null = a venda não é desta empresa (fica de fora).
