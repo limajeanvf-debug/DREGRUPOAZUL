@@ -5352,7 +5352,21 @@ class Component extends DCLogic {
       if(v && !m.v.includes(v)) m.v.push(v);
       if(f && !m.f.includes(f)) m.f.push(f);
     });
-    const res = A.linhas.map(r=>{ const m = mapa.get(confChave(r[s.confKa])); return m ? {ok:true, venda:m.v.join(" / "), filial:m.f.join(" / ")} : {ok:false, venda:"", filial:""}; });
+    // Sem achar o localizador exato, sugere um parecido (1 letra trocada ou 2 letras invertidas), comum em erro de digitação.
+    const chaves = [...mapa.keys()];
+    const parecido = (a, b)=>{
+      if(a.length!==b.length || a.length<5) return false;
+      const d = []; for(let i=0;i<a.length;i++) if(a[i]!==b[i]){ d.push(i); if(d.length>2) return false; }
+      return d.length===1 || (d.length===2 && d[1]===d[0]+1 && a[d[0]]===b[d[1]] && a[d[1]]===b[d[0]]);
+    };
+    const sug = new Map();
+    const res = A.linhas.map(r=>{
+      const k = confChave(r[s.confKa]), m = mapa.get(k);
+      if(m) return {ok:true, venda:m.v.join(" / "), filial:m.f.join(" / ")};
+      if(!sug.has(k)) sug.set(k, chaves.filter(c=>parecido(k, c)).slice(0,2));
+      const c = sug.get(k);
+      return c.length ? {ok:false, venda:"Conferir: " + c.map(x=>{ const mm = mapa.get(x); return (mm.v.join("/")||"?") + " (" + x + ")"; }).join(" · "), filial:c.map(x=>mapa.get(x).f.join("/")).join(" · ")} : {ok:false, venda:"", filial:""};
+    });
     this._confCache = {A, B, ka:s.confKa, kb:s.confKb, kv:s.confKv, kf:s.confKf, res};
     return res;
   }
