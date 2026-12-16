@@ -77,16 +77,25 @@ function fdLerWorkbook(wb, emp){
   return {porComp, setores};
 }
 // PDF "Relatório Faturamento Líquido" do sistema de vendas: o setor de cada venda vem da filial (e do promotor ONLINE).
+// Regra das lojas: venda do promotor ONLINE é da Azul Viagens (setor ONLINE), de qualquer filial; a filial 3 sem
+// ONLINE é da Sonho Azul e não entra na Azul Viagens; filial 1 = Recife, filial 2 = Patteo.
 // Total produtos = Total Tarifa · DU = Liq. Agência. Volta {porComp, setores, periodo, parcial:true}: na importação,
 // só os setores presentes no arquivo são substituídos dentro do período do relatório; os outros setores ficam como estão.
-const FD_FILIAL_SETOR = {azul: {"1":"AZUL VIAGENS - RECIFE", "2":"AZUL VIAGENS- PATTEO", "3":"AZUL VIAGENS - ONLINE"}};
+const FD_FILIAL_SETOR = {azul: {"1":"AZUL VIAGENS - RECIFE", "2":"AZUL VIAGENS- PATTEO", "3":null}, online: "AZUL VIAGENS - ONLINE"};
 // Sonho Azul: o setor vem do promotor (o relatório é todo da filial 3). Quem não está na lista vai para "padrao".
 const FD_PROMOTOR_SETOR = {sonho: {promotores: {"DIRETORIA":"Diretoria", "EDUARDO":"The Blue- Corporativo Brasil Eduardo"}, padrao:"The Blue- Prime e Grupos"}};
+// null = a venda não é desta empresa (fica de fora).
 function fdSetorDaVenda(emp, fil, prom){
   const pm = FD_PROMOTOR_SETOR[emp.id];
-  if(pm){ const k = Object.keys(pm.promotores).find(n=>prom===n || prom.startsWith(n+" ")); return k ? pm.promotores[k] : pm.padrao; }
+  if(pm){
+    // Sonho Azul: só a filial 3 e sem as vendas ONLINE (essas são da Azul Viagens).
+    if(prom==="ONLINE" || (fil && fil!=="3")) return null;
+    const k = Object.keys(pm.promotores).find(n=>prom===n || prom.startsWith(n+" ")); return k ? pm.promotores[k] : pm.padrao;
+  }
   const mapa = FD_FILIAL_SETOR[emp.id];
-  return prom==="ONLINE" ? mapa["3"] : (mapa[fil] || ("FILIAL " + (fil || "?")));
+  if(prom==="ONLINE") return FD_FILIAL_SETOR.online;
+  if(fil in mapa) return mapa[fil];
+  return "FILIAL " + (fil || "?");
 }
 function fdDeFatLiquido(r, emp){
   if(!FD_FILIAL_SETOR[emp.id] && !FD_PROMOTOR_SETOR[emp.id]) throw new Error("O PDF do Faturamento Líquido ainda não está configurado para " + emp.label + ". Use a planilha.");
@@ -95,6 +104,7 @@ function fdDeFatLiquido(r, emp){
     const dia = fdData(l[0]); if(!dia) return;
     const fil = String(l[19]||"").trim(), prom = String(l[7]||"").trim().toUpperCase();
     const setor = fdSetorDaVenda(emp, fil, prom);
+    if(!setor) return;
     if(fdExcluido(emp, setor) || fdExcluido(emp, prom)) return;
     if(!setores.includes(setor)) setores.push(setor);
     fdSomar(porComp, "", dia, setor, fdNum(l[8]), fdNum(l[16]));

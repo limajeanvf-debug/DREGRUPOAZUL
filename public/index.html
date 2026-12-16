@@ -203,7 +203,13 @@
             </sc-for>
           </sc-raw-select>
         </div>
-        <sc-if value="{{ showOperSelector }}" hint-placeholder-val="{{ true }}">
+        <sc-if value="{{ showDreExport }}" hint-placeholder-val="{{ true }}">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button sc-camel-on-click="{{ onDrePdf }}" title="Salvar o DRE desta operação e competência em PDF" style="background:#fff;border:1px solid #D8DFEE;color:#374151;padding:8px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">Salvar PDF</button>
+            <button sc-camel-on-click="{{ onDreExcel }}" title="Salvar o DRE desta operação e competência em Excel" style="background:#1D4ED8;border:none;color:#fff;padding:9px 12px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">Salvar Excel</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ showOperExtras }}" hint-placeholder-val="{{ true }}">
           <div style="margin-left:auto;display:flex;align-items:center;gap:10px;position:relative;">
             <div style="background:{{ tipoBadgeBg }};color:{{ tipoBadgeColor }};padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;">{{ tipoBadgeLabel }}</div>
             <sc-if value="{{ canEdit }}" hint-placeholder-val="{{ true }}">
@@ -1928,6 +1934,12 @@
               </div>
             </sc-if>
 
+            <sc-if value="{{ admAtrasoTxt }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;align-items:center;gap:10px;font-size:12.5px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:8px;padding:8px 12px;margin-bottom:12px;">
+                <span style="flex:1;min-width:0;font-weight:700;">{{ admAtrasoTxt }}</span>
+                <button sc-camel-on-click="{{ admVerAtraso }}" style="background:#B42318;border:none;color:#fff;padding:5px 10px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;">Ver contas em atraso</button>
+              </div>
+            </sc-if>
             <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;">
               <sc-for list="{{ admChips }}" as="c" hint-placeholder-count="4">
                 <button sc-camel-on-click="{{ c.onClick }}" style="{{ c.style }}">{{ c.label }}</button>
@@ -6051,6 +6063,76 @@ class Component extends DCLogic {
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(fazer);
   }
   fdBaixarBlob(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
+  // ---------- Salvar o DRE da operação (caixa ou competência) em PDF ou Excel ----------
+  dreRelatorio(regime){
+    const s = this.state, unit = s.units[s.opIndex]; if(!unit) return null;
+    const comp = regime==="comp", uc = comp ? this.unidadeComp(unit) : unit;
+    const r = computeUnitMonth(uc, s.year, s.month), rx = computeUnitMonth(unit, s.year, s.month);
+    const linhas = [];
+    const val = (u, id)=>getVal(u, id, s.year, s.month);
+    CATEGORIES.forEach(cat=>{
+      const defs = DETAIL_ROWS.filter(d=>d.cat===cat.key && (linhaDaOperacao(d, unit) || val(uc, d.id) || val(unit, d.id)));
+      const manuais = comp ? [] : this.manuaisPorNome(cat.key, [unit], s.year, s.month);
+      if(!defs.length && !manuais.length) return;
+      linhas.push({tipo:"cat", label:cat.label});
+      let tot = 0, totX = 0;
+      defs.forEach(d=>{ const v = val(uc, d.id), vx = val(unit, d.id); tot += v; totX += vx; linhas.push({tipo:"item", label:d.label, v, vx}); });
+      manuais.forEach(li=>{ tot += li.vals[0]; totX += li.vals[0]; if(li.vals[0]) linhas.push({tipo:"item", label:li.label, v:li.vals[0], vx:li.vals[0]}); });
+      linhas.push({tipo:"total", label:"Total "+cat.label, v:tot, vx:totX});
+    });
+    const resumo = [["Faturamento", r.faturamento, rx.faturamento], ["Receita bruta", r.receitaBruta, rx.receitaBruta], ["(-) Deduções", r.deducoes, rx.deducoes],
+      ["(=) Receita líquida", r.receita, rx.receita], ["(-) Despesas operacionais", r.despesas, rx.despesas], ["(=) Lucro operacional", r.lucroOperacional, rx.lucroOperacional],
+      ["(-) Passivo", r.passivo, rx.passivo], ["(-) Pró-labore", r.proLabore, rx.proLabore], ["(=) Lucro final", r.lucroFinal, rx.lucroFinal]];
+    return {unit, comp, titulo:"DRE "+(comp ? "por competência" : "de caixa")+" · "+unit.name, periodo:MESES[s.month]+"/"+s.year, linhas, resumo,
+      margem: r.faturamento ? r.lucroFinal/r.faturamento : 0, margemX: rx.faturamento ? rx.lucroFinal/rx.faturamento : 0};
+  }
+  dreExportar(formato, regime){
+    const R = this.dreRelatorio(regime); if(!R) return;
+    const nomeArq = ("DRE_"+(R.comp?"competencia_":"caixa_")+R.unit.name+"_"+R.periodo).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"_");
+    const n2 = v=>Math.round((v||0)*100)/100;
+    this.logAudit("Salvou DRE em "+formato.toUpperCase(), R.titulo+" · "+R.periodo);
+    if(formato==="excel"){
+      if(!window.XLSX){ alert("O gerador de Excel ainda está carregando. Tente de novo em instantes."); return; }
+      const cab = R.comp ? ["Linha","Competência","Caixa"] : ["Linha","Valor"];
+      const aoa = [[R.titulo], ["Competência: "+R.periodo], [], cab];
+      R.linhas.forEach(l=>{ if(l.tipo==="cat") aoa.push([l.label.toUpperCase()]); else aoa.push(R.comp ? [(l.tipo==="total"?"":"   ")+l.label, n2(l.v), n2(l.vx)] : [(l.tipo==="total"?"":"   ")+l.label, n2(l.v)]); });
+      aoa.push([], ["RESUMO"]); R.resumo.forEach(([k,v,vx])=>aoa.push(R.comp ? [k, n2(v), n2(vx)] : [k, n2(v)]));
+      aoa.push(R.comp ? ["Margem (lucro final / faturamento)", formatPct(R.margem), formatPct(R.margemX)] : ["Margem (lucro final / faturamento)", formatPct(R.margem)]);
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [{wch:46},{wch:16},{wch:16}];
+      Object.keys(ws).forEach(k=>{ const c = ws[k]; if(c && typeof c.v==="number") c.z = '#,##0.00;[Red]-#,##0.00'; });
+      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "DRE");
+      XLSX.writeFile(wb, nomeArq+".xlsx");
+      return;
+    }
+    // PDF: abre o relatório formatado e a janela de impressão ("Salvar como PDF").
+    const esc = t=>String(t==null?"":t).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+    const m = v=>formatMoeda(v||0);
+    const col2 = R.comp ? "<th>Competência</th><th>Caixa</th>" : "<th>Valor</th>";
+    const corpo = R.linhas.map(l=> l.tipo==="cat" ? `<tr class="cat"><td colspan="${R.comp?3:2}">${esc(l.label)}</td></tr>`
+      : `<tr class="${l.tipo}"><td>${esc(l.label)}</td><td>${m(l.v)}</td>${R.comp ? `<td class="cx">${m(l.vx)}</td>` : ""}</tr>`).join("");
+    const res = R.resumo.map(([k,v,vx])=>`<tr class="${/^\(=\)/.test(k)?"total":""}"><td>${esc(k)}</td><td class="${v<0?"neg":""}">${m(v)}</td>${R.comp ? `<td class="cx">${m(vx)}</td>` : ""}</tr>`).join("")
+      + `<tr><td>Margem (lucro final / faturamento)</td><td>${formatPct(R.margem)}</td>${R.comp ? `<td class="cx">${formatPct(R.margemX)}</td>` : ""}</tr>`;
+    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(nomeArq)}</title><style>
+      body{font-family:Arial,Helvetica,sans-serif;color:#111827;margin:28px;font-size:12px}
+      h1{font-size:18px;margin:0}.sub{color:#1D4ED8;font-weight:700;margin:4px 0 2px}.nota{color:#667085;font-size:10.5px;margin-bottom:14px}
+      table{width:100%;border-collapse:collapse;margin-bottom:18px}th{text-align:right;font-size:10px;color:#6B7280;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid #CBD5E1}th:first-child{text-align:left}
+      td{padding:4px 8px;border-bottom:1px solid #EEF1F6;text-align:right;font-variant-numeric:tabular-nums}td:first-child{text-align:left}
+      tr.cat td{background:#F1F5F9;font-weight:800;text-transform:uppercase;font-size:10.5px;letter-spacing:.04em;padding-top:8px}
+      tr.item td:first-child{padding-left:18px}tr.total td{font-weight:800}td.cx{color:#6B7280}td.neg{color:#B42318}
+      h2{font-size:13px;margin:4px 0 6px}.rod{color:#94A3B8;font-size:9.5px;margin-top:10px}
+      @page{size:A4;margin:14mm}@media print{body{margin:0}}
+    </style></head><body>
+      <h1>${esc(R.titulo)}</h1><div class="sub">Competência ${esc(R.periodo)}</div>
+      <div class="nota">${R.comp ? "Despesas no mês a que se referem; faturamento, receita e deduções do DRE de caixa. Coluna Caixa para comparação." : "DRE de caixa (valores lançados no mês)."}</div>
+      <table><tr><th>Linha</th>${col2}</tr>${corpo}</table>
+      <h2>Resumo</h2><table><tr><th></th>${col2}</tr>${res}</table>
+      <div class="rod">Sistema Grupo Azul · gerado em ${new Date().toLocaleString("pt-BR")}</div>
+      <script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>`;
+    const w = window.open("", "_blank");
+    if(!w){ alert("O navegador bloqueou a janela do PDF. Permita pop-ups para este site e tente de novo."); return; }
+    w.document.open(); w.document.write(html); w.document.close();
+  }
   // ---------- DRE por competência ----------
   // compDados: {nomeOperação: {linha: {"ano-mês0": valor}}}. Faturamento, receita e deduções vêm do DRE de caixa.
   compCarregar(ano, forcar){
@@ -6630,7 +6712,9 @@ class Component extends DCLogic {
     const isOperacao = viewEf==="operacao";
     const isConsolidacao = viewEf==="consolidacao";
     const isBalanco = viewEf==="balanco";
-    const showOperSelector = isOperacao || isBalanco || viewEf==="importacao";
+    const showOperSelector = isOperacao || isBalanco || viewEf==="importacao" || viewEf==="competencia" || viewEf==="analise";
+    const showOperExtras = isOperacao || isBalanco || viewEf==="importacao";   // tipo + "Limpar lançamentos" (só no DRE de caixa)
+    const showDreExport = isOperacao || viewEf==="competencia";
     const segStyleBase = {flex:1,border:"none",padding:"9px 4px",borderRadius:"7px",fontSize:"13px",fontWeight:700,cursor:"pointer"};
     const segOn = {...segStyleBase, background:"#fff", color:"#1D4ED8", boxShadow:"0 1px 2px rgba(16,24,40,.08)"};
     const segOff = {...segStyleBase, background:"transparent", color:"#6B7280"};
@@ -6932,15 +7016,19 @@ class Component extends DCLogic {
       aberto: a=>!a.pago,
       vencidas: a=>!a.pago && !!a.venc && diasParaISO(a.venc)<0,
       pagas: a=>!!a.pago,
+      atraso: a=>!a.pago && !!a.venc && diasParaISO(a.venc)<0,
     };
-    const admBase = s.adm.filter(a=>(!s.admComp || String(a.venc||"").slice(0,7)===s.admComp) && (!s.admLoja || a.loja===s.admLoja));
+    // "Em atraso": todas as contas vencidas e não pagas, de qualquer mês (ignora o mês selecionado).
+    const admTodasLoja = s.adm.filter(a=>!s.admLoja || a.loja===s.admLoja);
+    const admAtrasadas = admTodasLoja.filter(admFiltros.atraso);
+    const admBase = s.admFiltro==="atraso" ? admTodasLoja : s.adm.filter(a=>(!s.admComp || String(a.venc||"").slice(0,7)===s.admComp) && (!s.admLoja || a.loja===s.admLoja));
     const admLista = admBase.filter(admFiltros[s.admFiltro] || admFiltros.todas)
       .slice().sort((x,y)=>(x.pago?1:0)-(y.pago?1:0) || String(x.venc||"9999").localeCompare(String(y.venc||"9999")));
     const admAberto = admBase.filter(a=>!a.pago).reduce((t,a)=>t+(Number(a.valor)||0), 0);
     const admPago = admBase.filter(a=>a.pago).reduce((t,a)=>t+(Number(a.valor)||0), 0);
     const admAlertaQtd = s.adm.filter(a=>!a.pago && a.venc && diasParaISO(a.venc)<=3).length;
-    const admChips = [["todas","Todas"],["aberto","Em aberto"],["vencidas","Vencidas"],["pagas","Pagas"]].map(par=>({
-      label: par[1] + " (" + admBase.filter(admFiltros[par[0]]).length + ")",
+    const admChips = [["todas","Todas"],["aberto","Em aberto"],["vencidas","Vencidas no mês"],["pagas","Pagas"],["atraso","Em atraso · todos os meses"]].map(par=>({
+      label: par[1] + " (" + (par[0]==="atraso" ? admAtrasadas.length : (s.admFiltro==="atraso" ? s.adm.filter(a=>(!s.admComp || String(a.venc||"").slice(0,7)===s.admComp) && (!s.admLoja || a.loja===s.admLoja)) : admBase).filter(admFiltros[par[0]]).length) + ")",
       style: s.admFiltro===par[0] ? chipOn : chipOff,
       onClick: ()=>this.setState({admFiltro: par[0]}),
     }));
@@ -7101,7 +7189,9 @@ class Component extends DCLogic {
       admReplicarTitle: "Copia as contas de " + compLabelISO(compShift(s.admComp || hojeComp, -1)) + " para " + compLabelISO(s.admComp || hojeComp) + ", em aberto",
       setFatSubAdm: ()=>{ this.setState({faturaSub:"adm"}); this.carregarAdm(); },
       fatSubAdmStyle: isFatAdm ? segOn : segOff,
-      admAlertaQtd, admChips, admRows, admErro: s.admErro, admMsg: s.admMsg||"", fecharAdmMsg: ()=>this.setState({admMsg:""}),
+      admAlertaQtd, admChips, admRows,
+      admAtrasoTxt: admAtrasadas.length && s.admFiltro!=="atraso" ? admAtrasadas.length+(admAtrasadas.length>1?" contas em atraso":" conta em atraso")+" · "+formatMoeda(admAtrasadas.reduce((t,a)=>t+(Number(a.valor)||0),0))+" · a mais antiga venceu há "+Math.max(...admAtrasadas.map(a=>-diasParaISO(a.venc)))+" dia(s)" : "",
+      admVerAtraso: ()=>this.setState({admFiltro:"atraso"}), admErro: s.admErro, admMsg: s.admMsg||"", fecharAdmMsg: ()=>this.setState({admMsg:""}),
       admVazio: admRows.length===0,
       admVazioTexto: s.adm.length ? "Nenhuma fatura neste filtro." : "Nenhuma conta administrativa lançada.",
       admAbertoValor: formatMoeda(admAberto), admPagoValor: formatMoeda(admPago), admTotalValor: formatMoeda(admAberto + admPago),
@@ -7217,7 +7307,8 @@ class Component extends DCLogic {
       openAdmin:()=>{ this.setState({adminOpen:true, adminMsg:"", adminOpsMsg:""}); this.refreshAdminData(); },
       closeAdmin:()=>this.setState({adminOpen:false}),
 
-      isOperacao, isConsolidacao, isBalanco, showOperSelector, activeUnitName,
+      isOperacao, isConsolidacao, isBalanco, showOperSelector, showOperExtras, showDreExport, activeUnitName,
+      onDrePdf:()=>this.dreExportar("pdf", viewEf==="competencia" ? "comp" : "caixa"), onDreExcel:()=>this.dreExportar("excel", viewEf==="competencia" ? "comp" : "caixa"),
       opDotColor, tipoBadgeLabel, tipoBadgeBg, tipoBadgeColor,
       confirmClear: s.confirmClear,
       clearConfirmLabel: `Limpar todos os lançamentos de ${MESES[s.month]}/${s.year} em ${activeUnitName}?`,
