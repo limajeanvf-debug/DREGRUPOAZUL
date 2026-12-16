@@ -1,3 +1,0 @@
-# Faturas e relatórios usados em testes têm dados pessoais e financeiros: nunca commitar
-test/*.pdf
-/*.pdf
