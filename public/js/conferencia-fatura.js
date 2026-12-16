@@ -48,7 +48,7 @@ function pdfNum(s){ const t = String(s).replace(/\s/g,""); if(/^-?\d{1,3}(\.\d{3
 // Fatura da Azul (Factura Nº / RLOC): uma linha por bilhete, com o RLOC do grupo.
 function pdfFaturaAzul(L){
   const cab = ["Tipo","RLOC","Passageiro","Nº TKT","Data","Tarifa à vista","Tarifa crédito","Taxas à vista","Taxas crédito","DU à vista","DU crédito","CC DU","Comissão","Incentivo","Valor líquido","Observações"];
-  const linhas = []; let tipo = "", rloc = "", ativo = false;
+  const linhas = []; let tipo = "", rloc = "", ativo = false, ult = null, totCred = null, totVista = null;
   const ehBilhete = t=>{ const k = t.findIndex(i=>/^\d{10,13}$/.test(i.s)); return k>=0 && t[k+1] && /^\d{2}\/\d{2}\/\d{4}$/.test(t[k+1].s) ? k : -1; };
   // Nome longo quebra em duas linhas: a 1ª parte fica logo acima do bilhete e a 2ª logo abaixo (a ~5,6 pt),
   // e a linha do bilhete vem sem nome. Essas partes não podem ser lidas como RLOC.
@@ -59,7 +59,9 @@ function pdfFaturaAzul(L){
     const txt = t.map(i=>i.s).join(" ");
     if(/^Vendas:/i.test(txt)){ tipo = "Venda"; ativo = true; return; }
     if(/^Reembolso/i.test(txt)){ tipo = "Reembolso"; ativo = true; return; }
-    if(/^(Subtotal|TOTAL GERAL)/i.test(txt)){ ativo = false; return; }
+    if(/^(Subtotal|TOTAL GERAL)/i.test(txt)){ ativo = false; ult = null; return; }
+    if(/^Total - A Vista/i.test(txt)) totVista = t.filter(i=>pdfNum(i.s)!==null);
+    if(/^- A Credito/i.test(txt)) totCred = t.filter(i=>pdfNum(i.s)!==null);
     if(!ativo) return;
     const k = ehBilhete(t);
     if(k>=0){
@@ -76,9 +78,25 @@ function pdfFaturaAzul(L){
       t.slice(k+2).forEach(i=>{ const v = pdfNum(i.s); if(v!==null && nums.length<10 && !obs.length) nums.push(v); else obs.push(i.s); });
       while(nums.length<10) nums.push("");
       linhas.push([tipo, rloc, nome, t[k].s, t[k+1].s, ...nums, obs.join(" ")]);
+      ult = {xs: t.slice(k+2, k+12).map(i=>i.x), p:t[0].p, nome, tkt:t[k].s, data:t[k+1].s};
+    } else if(ult && ult.p===t[0].p && t.length>=2 && /^O[A-Z]-[A-Z0-9]+$/.test(t[0].s) && t.slice(1).every(i=>pdfNum(i.s)!==null)){
+      // Taxa avulsa logo abaixo do bilhete (ex.: OB-UMN, OC-DP, OD-CHG75): entra como linha própria, ligada ao bilhete de cima.
+      const nums = Array(10).fill("");
+      t.slice(1).forEach(i=>{ let j = 0; ult.xs.forEach((x,c)=>{ if(Math.abs(x-i.x) < Math.abs(ult.xs[j]-i.x)) j = c; }); nums[j] = (nums[j]||0) + pdfNum(i.s); });
+      linhas.push([tipo, rloc, ult.nome, ult.tkt, ult.data, ...nums, "Taxa " + t[0].s]);
     } else if(t.length===1 && /^[A-Z0-9]{5,8}$/.test(t[0].s)) rloc = t[0].s;
   });
-  return {cab, linhas};
+  // Confere a soma das linhas com o TOTAL GERAL da fatura (crédito: tarifa, taxas e DU; à vista: valor líquido).
+  let aviso = "";
+  if(totCred && totCred.length>=3){
+    const soma = j=>linhas.reduce((a,r)=>a + (typeof r[j]==="number" ? r[j] : 0), 0);
+    const conf = [["Tarifa crédito",6,pdfNum(totCred[0].s)],["Taxas crédito",8,pdfNum(totCred[1].s)],["DU crédito",10,pdfNum(totCred[2].s)]];
+    if(totVista && totVista.length) conf.push(["Valor líquido",14,pdfNum(totVista[totVista.length-1].s)]);
+    // Taxas e tarifa à vista que aparecem nas linhas (estornos) entram na conta do crédito do total.
+    const dif = conf.map(([n,j,v])=>{ const sv = soma(j) + (j===6 ? soma(5) : j===8 ? soma(7) : j===10 ? soma(9) : 0); return Math.abs(sv - v) > 0.05 ? n + ": linhas " + sv.toFixed(2) + " × fatura " + v.toFixed(2) : ""; }).filter(Boolean);
+    aviso = dif.length ? "Atenção: a soma não bate com o total da fatura (" + dif.join("; ") + ")." : "Soma das linhas confere com o total da fatura.";
+  }
+  return {cab, linhas, aviso};
 }
 // Fatura RAV da Azul Viagens (Booking / RAV): uma linha por booking. O localizador pode quebrar em duas linhas no PDF.
 function pdfFaturaAzulViagens(L){
@@ -273,7 +291,7 @@ async function lerPdf(file){
     : (/Factura N|Fatura N/i.test(txt) && /RLOC/.test(txt)) ? pdfFaturaAzul(L)
     : (/CONFER[ÊE]NCIA/i.test(txt) && /Localizador\/C[óo]d/i.test(txt)) ? (pdfRelConferencia(L) || pdfTabela(L)) : pdfTabela(L);
   if(!r || !r.linhas.length) throw new Error("Não encontrei uma tabela neste PDF. Use a versão em Excel ou CSV.");
-  return {nome:file.name, cab:r.cab, linhas:r.linhas};
+  return {nome:file.name, cab:r.cab, linhas:r.linhas, aviso:r.aviso||""};
 }
 function lerPlanilha(file){
   if(/\.pdf$/i.test(file.name)) return lerPdf(file);
