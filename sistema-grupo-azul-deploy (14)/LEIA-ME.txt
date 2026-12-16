@@ -1,0 +1,365 @@
+VERSÃO 2.1.3 (16/12/2026) — Conferência de fatura Azul Linhas
+- Passageiro com nome longo (quebrado em duas linhas no PDF) não era lido, e a 2ª parte do nome
+  (ex.: ARAUJO, OLIVEIRA) virava o RLOC do bilhete seguinte. Agora o bilhete é lido com o nome completo.
+- Localizador sem par exato: o sistema sugere o parecido (1 letra trocada ou 2 invertidas) como "Conferir: venda (LOC)".
+Arquivos alterados (server.js não mudou):
+  public/index.html
+  public/js/conferencia-fatura.js
+  public/js/constantes.js
+
+============================================================
+
+VERSÃO 2.1.2 (15/12/2026) — Faturamento diário: loja Patteo retirada
+- A coluna "AZUL VIAGENS- PATTEO" não aparece mais na Azul Viagens (nem nos meses já salvos).
+- Se o PDF trouxer venda da filial 2, ela entra em AZUL VIAGENS - RECIFE.
+Arquivos alterados (server.js e index.html não mudaram):
+  public/js/constantes.js
+  public/js/fatdiario.js   (o da pasta public/js, NÃO o fatdiario.js da raiz)
+
+============================================================
+
+VERSÃO 2.1.1 (15/12/2026) — Faturamento diário: setor ONLINE da Azul Viagens
+- Erro: no PDF do Faturamento Líquido, toda venda da filial 3 (Sonho Azul) entrava como
+  "AZUL VIAGENS - ONLINE". Agora: ONLINE = só vendas do promotor ONLINE (qualquer filial);
+  filial 3 sem ONLINE fica de fora da Azul Viagens (é da Sonho); filial 1 = Recife; filial 2 = Patteo.
+- Sonho Azul: só a filial 3 e sem as vendas ONLINE.
+- Depois de publicar, importe de novo os PDFs dos meses já lançados para corrigir o ONLINE.
+Arquivos alterados (server.js e index.html não mudaram):
+  public/js/constantes.js
+  public/js/fatdiario.js   (ATENÇÃO: é o da pasta public/js, NÃO o fatdiario.js da raiz)
+
+============================================================
+
+VERSÃO 2.1.0 (14/12/2026)
+- Por operação e DRE por competência: botões "Salvar PDF" e "Salvar Excel" ao lado dos seletores
+  (operação e mês escolhidos; no de competência, com a coluna do caixa para comparar).
+- DRE por competência e Análise: seletor de operação no topo da página.
+- Contas Administrativas: aba "Em atraso · todos os meses" (vencidas e não pagas de qualquer mês)
+  e aviso vermelho com a quantidade, o total e há quantos dias vence a mais antiga.
+Arquivos alterados (server.js não mudou):
+  public/index.html
+  public/js/constantes.js
+
+============================================================
+
+CORREÇÃO DO DEPLOY (13/12/2026) — erro "require(...) is not a function"
+Na raiz do GitHub, os arquivos fatdiario.js, checkin.js e grupos.js foram substituídos pelas
+versões da pasta public/js (que rodam no navegador). Na RAIZ (ao lado do server.js) eles
+precisam ser as versões do servidor, que estão na raiz deste zip.
+Suba mantendo as pastas: abra o zip, selecione TUDO o que está dentro (server.js, checkin.js,
+grupos.js, fatdiario.js e a pasta public) e arraste junto para a página "Upload files" do GitHub.
+Assim cada arquivo vai para o seu lugar: os da raiz na raiz e os de public/js em public/js.
+
+============================================================
+
+VERSÃO 2.0.0 (13/12/2026)
+- Financeiro › Resultado › DRE por competência: custo real do mês. Despesas editáveis (separadas
+  do caixa); faturamento, receita e deduções vêm do DRE de caixa. Ao lado, o valor do caixa.
+  A Consolidação continua só com o DRE de caixa.
+- Contas Administrativas (boletos) novas vão para o DRE por competência. As já lançadas
+  continuam no DRE de caixa (o histórico do caixa não muda).
+- Financeiro › Resultado › Análise e gráficos: 12 meses de faturamento, receita líquida, custo e
+  resultado (caixa ou competência; uma operação ou todas), pontos positivos e de atenção
+  calculados sobre os números, maiores despesas do mês e tabela mês a mês.
+- Faturas › Cartões mês a mês: valor de cada cartão por mês (Checklist), total, média,
+  participação de cada cartão, parcelas já comprometidas nos próximos 6 meses e comentários.
+- Extrato: nas Arranjos, cada item escolhe a loja (Recife, Conselheiro ou dividir entre as duas).
+  Sem classificação automática pelo nome: só repete a linha já escolhida para o mesmo favorecido.
+Arquivos alterados:
+  server.js                 (tabela dre.lancamentos_comp, rotas /api/lancamentos-comp e
+                             /api/cartoes/historico; contas adm novas → competência)
+  public/index.html
+  public/js/constantes.js
+  public/js/dre-calculo.js
+
+============================================================
+
+EXTENSÃO CHECK-IN 1.3.0 (11/12/2026)
+- LATAM: clica em "Procurar".
+- GOL: escolhe o aeroporto na lista "De onde parte seu voo" (ex.: Rio de Janeiro - Galeão - GIG)
+  e depois clica no botão de check-in.
+Arquivo alterado: public/extensao-checkin-grupo-azul.zip (o sistema não mudou)
+
+============================================================
+
+VERSÃO 1.9.1 + EXTENSÃO CHECK-IN 1.2.0 (11/12/2026)
+- Check-in: clique no localizador para copiar (aparece "✓ copiado").
+- Extensão: preenche também o destino quando o site pedir; acha campos dentro de componentes
+  (shadow DOM, comum na LATAM); segue sem origem quando o site não pede (LATAM pede sobrenome);
+  reconhece mais botões ("Continuar", "Buscar", "Consultar"...).
+Arquivos alterados (server.js não mudou):
+  public/index.html
+  public/js/constantes.js
+  public/js/checkin.js
+  public/extensao-checkin-grupo-azul.zip
+Em cada computador: substituir a pasta da extensão pelos arquivos do zip novo e clicar em ↻
+em chrome://extensions.
+
+============================================================
+
+EXTENSÃO CHECK-IN 1.1.0 (11/12/2026)
+- Origem: digita o aeroporto tecla a tecla e escolhe a opção da lista (ex.: Congonhas · CGH).
+- Depois de preencher, clica sozinha em "Iniciar Check-in" (só essa etapa; o resto fica com o funcionário).
+Arquivo alterado: public/extensao-checkin-grupo-azul.zip
+Em cada computador: chrome://extensions › "Check-in Grupo Azul" › botão de recarregar (↻),
+depois de substituir os arquivos da pasta pelos do zip novo.
+
+============================================================
+
+VERSÃO 1.9.0 (11/12/2026) — Comercial › Check-in
+- Importa o relatório "SISTEMA DRE - CHECK IN" do Wintour (PDF). Ignora os voos que já
+  passaram e lista os próximos (7/15/30/60 dias), com filtro por cia e busca.
+- Botão "Check-in Azul / LATAM / GOL": abre o site da cia já preenchido (com a extensão).
+- Botão WhatsApp: abre o WhatsApp Web no número do cliente com a mensagem pronta.
+  Telefones: importe a lista (Excel/CSV com Localizador ou Nome + Telefone) ou digite na tela.
+- "Marcar feito" em cada trecho. Permissão nova "Check-in" (sem ajuste, segue a de Faturas).
+Arquivos alterados:
+  server.js                         (carrega o checkin.js e a permissão nova)
+  checkin.js                        (NOVO, na raiz, ao lado do server.js)
+  public/index.html
+  public/js/constantes.js
+  public/js/checkin.js              (NOVO)
+  public/extensao-checkin-grupo-azul.zip   (NOVO — extensão do Chrome para baixar pela tela)
+Extensão: cada computador baixa pelo link "Baixar a extensão" na tela de Check-in e segue
+o INSTALAR.txt de dentro do zip (Chrome › chrome://extensions › Modo do desenvolvedor ›
+Carregar sem compactação).
+
+============================================================
+
+VERSÃO 1.8.4 (11/12/2026)
+- Corrige "O extrato não foi lançado: linha do DRE ou operação não encontrada no servidor".
+  As linhas "Receita Venda de Arranjos" e "Estagiários" apareciam na tela mas nunca tinham
+  sido criadas no banco. O server.js cria as duas ao iniciar.
+- A mensagem de erro agora diz qual linha está faltando.
+Arquivos alterados:
+  server.js
+  public/index.html
+  public/js/constantes.js
+Depois do deploy no Render, saia e entre de novo no sistema (as linhas do DRE são lidas no login).
+
+============================================================
+
+VERSÃO 1.8.3 (10/12/2026)
+- O Faturamento Bruto com a coluna Filial também separa as lojas, igual ao Faturamento Líquido
+  (filial 3 → Sonho Azul; vendas ONLINE → loja Recife; demais filiais → loja Recife).
+Arquivos alterados (server.js e index.html não mudaram):
+  public/js/constantes.js
+  public/js/importacao.js
+
+============================================================
+
+VERSÃO 1.8.2 (10/12/2026)
+- Importar faturamento: o relatório FATURAMENTO LÍQUIDO (PDF, com a coluna Filial) separa as lojas:
+  filial 3 → linhas "Sonho Azul" da Loja Recife; vendas do promotor ONLINE (mesmo na filial 3)
+  → loja Azul Viagens Shopping Recife; demais filiais → loja Recife.
+  O Faturamento Bruto não tem a coluna Filial: continua com a escolha manual da loja.
+- Extrato: "BB Rende Fácil" passa a ser somado num item só, como as tarifas.
+Arquivos alterados (server.js não mudou):
+  public/index.html
+  public/js/constantes.js
+  public/js/importacao.js
+
+============================================================
+
+VERSÃO 1.8.1 (10/12/2026)
+- Extrato: cada lançamento de pessoa ou empresa aparece separado (com data e documento),
+  para escolher a linha do DRE um a um. Só tarifas bancárias são somadas num item.
+  A última escolha para o mesmo favorecido vira sugestão nos próximos.
+- Folha: lê o PDF "Demonstrativo de Pagamento de Salário" (holerites, 2 vias por página).
+  Custo de cada colaborador = vencimentos (salário, comissão, repouso remunerado,
+  salário maternidade) + FGTS do mês. Descontos (INSS, IRRF, adiantamento) não entram.
+  A competência acompanha o período da folha. CPF e PIS são ignorados.
+Arquivos alterados (server.js não mudou):
+  public/index.html
+  public/js/constantes.js
+  public/js/importacao.js
+
+============================================================
+
+VERSÃO 1.8.0 (10/12/2026) — Sonho Azul dentro da Loja Azul Viagens Shopping Recife
+- A partir de Novembro/2026, faturamento e receita da Sonho ficam na aba da Loja Recife,
+  em linhas próprias "Sonho Azul · …", com "Subtotal Azul Viagens Shopping Recife" e
+  "Subtotal Sonho Azul". O total de Recife soma as duas.
+- Na operação Sonho Azul, de Novembro/2026 em diante, só aparecem as despesas.
+  Os meses até Outubro/2026 continuam como estavam (a Sonho segue ativa, sem contar em dobro).
+- Importar relatório de faturamento: na Loja Recife aparece "Este relatório é da loja:
+  Azul Viagens Shopping Recife / Sonho Azul". Se importar com a operação Sonho escolhida
+  (Novembro/2026 em diante), o sistema troca sozinho para Recife e usa as linhas da Sonho.
+- Não havia faturamento da Sonho lançado em Novembro e Dezembro/2026: nada precisou ser movido.
+Arquivos alterados:
+  server.js            (cria as 12 linhas novas da Sonho no banco ao iniciar)
+  public/index.html
+  public/js/constantes.js
+  public/js/dre-calculo.js   (NOVO no pacote; já existia no servidor)
+
+============================================================
+
+VERSÃO 1.7.2 (10/12/2026)
+- "Calendário de grupos" saiu do Financeiro e foi para o menu Comercial.
+  Tem permissão própria: quem só tem essa permissão vê o Comercial apenas com o calendário.
+Arquivos alterados:
+  public/index.html
+  public/js/constantes.js
+
+============================================================
+
+VERSÃO 1.7.1 (10/12/2026)
+- Menu "Pagamento de grupos" passa a se chamar "Calendário de grupos".
+Arquivos alterados (server.js e grupos.js da raiz não mudaram em relação à 1.7.0):
+  public/index.html
+  public/js/constantes.js
+  public/js/grupos.js
+
+============================================================
+
+VERSÃO 1.7.0 (09/12/2026) — Financeiro › Pagamento de grupos
+- Envie (ou cole com Ctrl+V) o print da reserva: o sistema lê no navegador localizador,
+  prazo, trechos, ida/volta e valor. Você confere, escolhe o emissor e salva.
+- Calendário mensal com os prazos (vermelho: hoje/vencido · laranja: até 3 dias).
+- Lista "A pagar / Pagos", emissor em cada grupo, botão WhatsApp com a mensagem pronta,
+  "Marcar pago" (para os avisos) e cadastro de emissores (nome, e-mail, WhatsApp).
+- E-mail automático 3 dias antes, 1 dia antes e no dia (entre 7h e 21h de Recife).
+- Permissão nova "Pagamento de grupos" (sem ajuste, segue a permissão de Faturas).
+Arquivos alterados:
+  server.js            (carrega o grupos.js e a permissão nova)
+  grupos.js            (NOVO, na raiz, ao lado do server.js)
+  public/index.html
+  public/js/constantes.js
+  public/js/grupos.js  (NOVO)
+Configuração no Render (Environment) para o e-mail sair, as mesmas do help desk:
+  SMTP_HOST   servidor de e-mail da Servhost
+  SMTP_PORT   465
+  SMTP_SECURE true
+  SMTP_USER   e-mail que envia
+  SMTP_PASS   senha desse e-mail
+  MAIL_FROM   (opcional) ex.: "Azul Viagens <adm@azulviagensrec.com.br>"
+  GRUPOS_EMAIL_COPIA (opcional) e-mails que recebem cópia de todos os avisos
+  GRUPOS_CRON_KEY    (opcional) se o serviço dormir sem acesso: crie uma chave e agende
+                     em cron-job.org a cada hora:
+                     https://dregrupoazul.onrender.com/api/grupos/avisos/rodar?chave=SUA_CHAVE
+O print nunca vai ao servidor; são gravados só os campos (sem nomes de passageiros).
+
+============================================================
+
+VERSÃO 1.6.0 (09/12/2026)
+- Extrato bancário em PDF (Banco do Brasil): lê todas as páginas e todos os lançamentos
+  (crédito +, débito −), com o favorecido na descrição. A competência acompanha o extrato.
+- Ao lançar, os itens classificados (inclusive "Ignorar") saem da lista; os pendentes ficam.
+- Extrato sempre SOMA no DRE: dá para importar vários extratos no mês.
+- Cada lançamento só entra uma vez: reimportar o mesmo extrato (ou um que repete dias)
+  retira o que já foi lançado; extrato inteiro repetido é recusado.
+- "Extratos já lançados" com Desfazer (só admin): tira os valores do DRE e libera o extrato.
+- Sugestão automática de linha do DRE mais rígida (ex.: "Interiores" não vira "Internet").
+Arquivos alterados:
+  server.js            (novas tabelas dre.extrato_lotes / dre.extrato_lancados, criadas sozinhas,
+                        e rotas /api/extrato/*. Só guarda hash dos lançamentos, nunca nomes)
+  public/index.html
+  public/js/constantes.js
+  public/js/importacao.js
+
+============================================================
+
+VERSÃO 1.5.2 (09/12/2026)
+- Importação de extrato: primeiro o bloco ENTRADAS (+), depois SAÍDAS (−),
+  cada um em ordem alfabética e com o total no cabeçalho.
+Arquivos alterados (server.js NÃO mudou):
+  public/index.html
+  public/js/constantes.js
+
+============================================================
+
+Sistema Grupo Azul — versão 1.5.1 (09/12/2026)
+
+NESTA ENTREGA (server.js igual ao da 1.5.0; se já subiu aquele, não precisa subir de novo)
+  public/index.html                 (alterado) Importar relatórios › Extrato bancário: entrada (+) e saída (−), todas
+                                    as linhas do DRE em ordem alfabética e busca digitando o nome da linha.
+  public/js/importacao.js           (alterado) cartão "Extrato bancário e despesas".
+  public/js/constantes.js           (alterado) versão 1.5.1.
+
+Versão 1.5.0 (07/12/2026)
+  server.js                         (alterado) Contas Administrativas guardam o código de barras do boleto
+                                    (coluna dre.faturas_adm.codigo, criada sozinha no deploy). O PDF não chega ao servidor.
+  public/index.html                 (alterado) Contas Administrativas: "Importar boleto (PDF)", campo de código de barras
+                                    e botão "Copiar código de barras" em cada conta.
+  public/js/boleto.js               (novo) leitura do boleto no navegador e conferência da linha digitável.
+  public/js/constantes.js           (alterado) versão 1.5.0.
+
+Versão 1.4.2 (24/11/2026) (server.js não mudou)
+  public/index.html                 (alterado) o sistema abre sempre na competência vigente (mês atual) em todos
+                                    os menus: Por operação, Consolidação, Faturas, Contas Administrativas, Faturamento
+                                    diário, Importar relatórios, Comissão e Passivo.
+  public/js/constantes.js           (alterado) versão 1.4.2; lista de anos acompanha o ano atual.
+
+Versão 1.4.1 (23/11/2026) · correção (server.js não mudou)
+  public/index.html                 (alterado) DRE: valor que não chegou ao servidor não some mais da tela; o sistema
+                                    tenta de novo e avisa. Faturamento diário das Arranjos não zera mais o DRE da loja
+                                    que não tem lançamento no mês, e só abrir a tela não troca valor que já está no DRE.
+  public/js/constantes.js           (alterado) versão 1.4.1.
+
+Versão 1.4.0 (22/11/2026) (server.js igual ao da 1.2.0; se já subiu o da 1.2.0, não precisa subir de novo)
+  public/index.html                 (alterado) Faturamento diário de Arranjos lança no DRE; folha com alocação por
+                                    colaborador; Fluxo de Caixa com "Importar planilha do Excel" (sem exportar).
+  public/js/fatdiario.js            (alterado) loja das Arranjos → operação do DRE.
+  public/js/importacao.js           (alterado) eventos da folha → linhas de Pessoal.
+  public/js/fluxo-caixa.js          (alterado) leitura das tabelas da planilha do Excel.
+  public/js/constantes.js           (alterado) versão 1.4.0.
+
+Versão 1.3.0 (22/11/2026) (server.js não mudou nesta versão)
+  public/index.html                 (alterado) Importar relatórios: relatório de faturamento reconhecido sozinho,
+                                    competência ajustada pelo período do relatório.
+  public/js/importacao.js           (alterado) regras do faturamento (PDF e planilha): Total Tarifa por grupo
+                                    (Azul Viagens, Azul Linhas, Consolidação), DU + comissão por grupo, mark-up e over.
+  public/js/conferencia-fatura.js   (alterado) a leitura de planilhas guarda o cabeçalho (período e filtro).
+  public/js/constantes.js           (alterado) versão 1.3.0.
+
+Versão 1.2.0 (22/11/2026)
+  server.js                         (alterado) Fluxo de Caixa aceita a coleção "planilhas" (rota /api/fluxo, só admin).
+  public/index.html                 (alterado) Fluxo de Caixa em formato de planilha: copiar e colar do Excel, totais,
+                                    saldo e final, aportes com correção, tabelas livres.
+  public/js/fluxo-caixa.js          (alterado) cálculo das planilhas e leitura do texto colado do Excel.
+  public/js/constantes.js           (alterado) versão 1.2.0.
+
+Versão 1.1.0 (22/11/2026)
+  server.js                         (alterado) Operação ativa/desativada: coluna dre.operacoes.ativo e rota
+                                    PATCH /api/operacoes/:id/ativo (só admin). Contas Administrativas → DRE: coluna
+                                    dre.faturas_adm.dre; lançar, editar e excluir uma conta soma/desfaz o valor em
+                                    dre.lancamentos numa transação. As colunas novas são criadas sozinhas no deploy.
+  public/index.html                 (alterado) Administração › Operações (desativar/reativar); Contas Administrativas
+                                    com envio ao DRE e confirmação; Ocupação reduzida nas duas lojas do Shopping Recife.
+  public/js/constantes.js           (alterado) versão 1.1.0, linhas de Ocupação por operação e tipo de conta → linha do DRE.
+
+Versão 1.0.0 (22/11/2026)
+  server.js                         (alterado) Projeção de cartões: tabela dre.cartao_projecao (criada sozinha ao
+                                    iniciar) e rotas /api/cartao-projecao. Ler: quem vê Faturas. Gravar: quem edita Faturas.
+  public/index.html                 (alterado) Faturas › Projeção de cartões; bloco "Projeção de parcelas" na
+                                    conferência de cartão; versão do sistema no menu lateral e na tela de login.
+  public/js/conferencia-cartao.js   (alterado) Nubank e Itaú com leitura completa (pagamentos, financiamentos,
+                                    encargos e total certo) e cálculo da projeção de parcelas.
+  public/js/constantes.js           (alterado) VERSAO_SISTEMA e VERSAO_DATA. A cada deploy, atualize os dois:
+                                    1º número = mudança grande, 2º = tela ou recurso novo, 3º = correção.
+
+---------------------------------------------------------------------------------------------------------------
+Sistema Grupo Azul — arquivos para o GitHub (copie nos mesmos caminhos do repositório)
+
+  server.js                         (alterado) Fluxo de Caixa: tabela dre.fluxo_caixa (criada sozinha ao iniciar)
+                                    e rotas /api/fluxo, só para administradores. Checklist de cartões: o mês novo não
+                                    se preenche mais sozinho; o botão "Trazer cartões" usa a rota nova /api/cartoes/transferir.
+                                    Corrige também o erro
+                                    "bootstrapSchema falhou: inconsistent types deduced for parameter $2".
+  public/index.html                 (alterado) Fluxo de Caixa, Faturas Cartão de Crédito, Apuração com totais,
+                                    menu do Financeiro com "Resultado" e "Faturas" (submenus), checklist de cartões sem valor, correção do Passivo e da chamada /api/helpdesk/chamados.
+  public/js/fluxo-caixa.js          (novo)
+  public/js/api.js                  (alterado) modo de pré-visualização (só liga fora do servidor, pelo botão do login).
+  public/js/fatdiario.js            (alterado) Faturamento diário aceita o PDF "Relatório Faturamento Líquido".
+  public/js/importacao.js           (alterado) leitor do Faturamento Líquido devolve também período e filtro.
+  public/js/conferencia-cartao.js   (novo) conferência de cartões, fatura na íntegra, 10 layouts de banco.
+  public/js/conferencia-fatura.js   (alterado) item Cartão de Crédito no menu Faturas e novo layout da Salinas.
+  test/conferencia-cartao.mjs       (novo) teste por linha de comando.
+  .gitignore                        acrescente as linhas de gitignore-adicionar.txt.
+
+O server.js deste pacote foi feito a partir do server.js que está hoje no GitHub, só com as mudanças acima.
+Nada muda no Render além de receber os arquivos: a tabela nova é criada automaticamente no primeiro deploy.
+
+Teste local da conferência de cartões:
+  npm i --no-save pdfjs-dist@4.10.38
+  node test/conferencia-cartao.mjs relatorio-vendas.pdf fatura.pdf[:SENHA] ...
