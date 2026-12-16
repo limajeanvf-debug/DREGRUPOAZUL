@@ -5375,11 +5375,14 @@ class Component extends DCLogic {
     const s = this.state, A = s.confA, res = this.confCruzar(), nc = s.confNc||{};
     const aoa = [[...A.cab, "Nº da venda", "Filial", "NC"]];
     A.linhas.forEach((r,i)=>aoa.push([...A.cab.map((_,j)=>r[j]==null ? "" : r[j]), res[i].venda, res[i].filial, nc[i]||""]));
+    // Linha de total das colunas de valor, para bater com o total da fatura.
+    const numCol = A.cab.map((_,j)=>A.linhas.some(r=>typeof r[j]==="number") && A.linhas.every(r=>r[j]==null || r[j]==="" || typeof r[j]==="number"));
+    if(numCol.some(Boolean)) aoa.push([...A.cab.map((_,j)=>numCol[j] ? Math.round(A.linhas.reduce((a,r)=>a+(typeof r[j]==="number"?r[j]:0),0)*100)/100 : (j===0 ? "TOTAL" : "")), "", "", ""]);
     const ws = XLSX.utils.aoa_to_sheet(aoa, {cellDates:true});
     ws["!cols"] = aoa[0].map((h,j)=>({wch: Math.min(40, Math.max(10, String(h).length+2, ...aoa.slice(1,200).map(r=>String(confCelula(r[j])).length+2)))}));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Conferência");
-    XLSX.writeFile(wb, "Conferencia_" + (this.state.confTipo || "azul_linhas") + "_" + new Date().toISOString().slice(0,10) + ".xlsx");
+    XLSX.writeFile(wb, "Conferencia_" + (this.state.confTipo || "azul_linhas") + "_" + new Date().toISOString().slice(0,10) + "_v" + VERSAO_SISTEMA + ".xlsx");
   }
   confTrocarTipo(id){
     const s = this.state, atual = s.confTipo || "azul_linhas";
@@ -5931,7 +5934,7 @@ class Component extends DCLogic {
   }
   confValsBase(s){
     const A = s.confA, B = s.confB;
-    const arq = (n, p, titulo)=>({titulo, nome: p ? p.nome : "Nenhum arquivo escolhido", info: p ? p.linhas.length + " linhas · " + p.cab.length + " colunas" : "",
+    const arq = (n, p, titulo)=>({titulo, nome: p ? p.nome : "Nenhum arquivo escolhido", info: p ? p.linhas.length + " linhas · " + p.cab.length + " colunas" + (p.aviso ? " · " + p.aviso : "") : "",
       borda: p ? "#BFD0FB" : "#E3E8F3", fundo: p ? "#F5F8FF" : "#fff", onArquivo:(e)=>this.confArquivo(n, e)});
     const out = {isConf:true, confErro:s.confErro||"", confTemErro:!!s.confErro,
       confArquivos:[arq(1, A, "Arquivo 1 · Fatura"), arq(2, B, "Arquivo 2 · Vendas")], confPronto: !!(A && B && s.confProcessado && s.confKa!=null),
