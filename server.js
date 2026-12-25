@@ -13,7 +13,8 @@ app.set('trust proxy', 1);
 app.use(requestId);
 app.use(httpLog);
 app.use(cors({ exposedHeaders: ['X-Request-Id'] }));
-app.use(express.json({ limit: '8mb' }));
+// O webhook da Meta precisa do corpo bruto para conferir a assinatura (X-Hub-Signature-256).
+app.use(express.json({ limit: '8mb', verify: (req, res, buf) => { if (req.originalUrl.startsWith('/api/meta/webhook')) req.rawBody = buf; } }));
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false }
@@ -315,6 +316,10 @@ const comercial = require('./comercial')(app, { pool, permMin, logAudit });
 const fatDiario = require('./fatdiario')(app, { pool, permMin, logAudit });
 // Financeiro · Pagamento de grupos (calendário de prazos e avisos por e-mail), rotas em /api/grupos.
 const grupos = require('./grupos')(app, { pool, permMin, logAudit });
+// Marketing (verba de anúncios, posts, campanhas e leads), rotas em /api/marketing.
+const marketing = require('./marketing')(app, { pool, permMin, logAudit });
+// Meta: respostas automáticas aos comentários do Instagram e anúncios, rotas em /api/meta.
+const meta = require('./meta')(app, { pool, permMin, logAudit });
 // Comercial · Check-in (voos futuros, telefones e check-in feito), rotas em /api/checkin.
 require('./checkin')(app, { pool, permMin, logAudit });
 
@@ -334,9 +339,9 @@ function auth(requiredRoles) {
 // ---------- permissões por aba ----------
 // nenhum = aba oculta · ver = somente leitura · editar = leitura e escrita.
 // Sem registro salvo, vale o papel: leitor → ver, usuario → editar. Admin sempre editar.
-const ABAS = ['operacao', 'consolidacao', 'balanco', 'passivo', 'faturas', 'contasadm', 'importacao', 'conferencia', 'fatdiario', 'grupos', 'checkin', 'helpdesk', 'rh', 'comercial'];
+const ABAS = ['operacao', 'consolidacao', 'balanco', 'passivo', 'faturas', 'contasadm', 'importacao', 'conferencia', 'fatdiario', 'grupos', 'checkin', 'helpdesk', 'rh', 'comercial', 'marketing'];
 // Módulos novos têm padrão próprio: todos abrem chamados; RH fica fechado até o admin liberar.
-const PADRAO_MOD = { helpdesk: 'ver', rh: 'nenhum', comercial: 'nenhum' };
+const PADRAO_MOD = { helpdesk: 'ver', rh: 'nenhum', comercial: 'nenhum', marketing: 'nenhum' };
 const RANK = { nenhum: 0, ver: 1, editar: 2 };
 const NIVEIS = ['nenhum', 'ver', 'editar'];
 function permsDe(u) {
