@@ -24,6 +24,8 @@
 <script src="js/checkin.js"></script>
 <script src="js/marketing.js"></script>
 <script src="js/helpdesk.js"></script>
+<script src="js/indicadores.js"></script>
+<script src="js/paineis.js"></script>
 </head>
 <body>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#1D4ED8"/><text x="50" y="62" font-family="Arial" font-size="34" font-weight="700" fill="#fff" text-anchor="middle">GA</text></svg></template>
@@ -57,6 +59,8 @@
       [data-busca]{display:none !important;}
       header[data-noprint]{padding:0 14px !important;}
       [data-hd-grade]{grid-template-columns:minmax(0,1fr) !important;}
+      [data-pn-grade]{grid-template-columns:minmax(0,1fr) !important;}
+      [data-painel]{padding:14px !important;}
       [data-shell] div[style*="padding:20px 28px"], [data-shell] div[style*="padding:22px 28px"]{padding:14px !important;}
     }
   </style>
@@ -123,6 +127,18 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
           <span style="flex:1;">Início</span>
         </button>
+        <sc-if value="{{ gInd.mostra }}" hint-placeholder-val="{{ true }}">
+        <button sc-camel-on-click="{{ gInd.onClick }}" style="display:flex;align-items:center;gap:10px;border:none;background:{{ gInd.bg }};color:{{ gInd.fg }};padding:9px 12px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;margin-top:2px;" style-hover="background:rgba(255,255,255,.07);color:#fff;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M4 19a9 9 0 1 1 16 0"/><path d="M12 14l4-5"/><circle cx="12" cy="14" r="1.3"/></svg>
+          <span style="flex:1;">Indicadores</span>
+        </button>
+        </sc-if>
+        <sc-if value="{{ gPn.mostra }}" hint-placeholder-val="{{ true }}">
+        <button sc-camel-on-click="{{ gPn.onClick }}" style="display:flex;align-items:center;gap:10px;border:none;background:{{ gPn.bg }};color:{{ gPn.fg }};padding:9px 12px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;margin-top:2px;" style-hover="background:rgba(255,255,255,.07);color:#fff;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+          <span style="flex:1;">Painéis</span>
+        </button>
+        </sc-if>
         <sc-if value="{{ showModFin }}" hint-placeholder-val="{{ true }}">
         <button sc-camel-on-click="{{ gFin.onToggle }}" aria-expanded="{{ gFin.aberto }}" style="display:flex;align-items:center;gap:10px;border:none;background:{{ gFin.bg }};color:{{ gFin.fg }};padding:9px 12px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;text-align:left;margin-top:4px;" style-hover="background:rgba(255,255,255,.07);color:#fff;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
@@ -227,7 +243,7 @@
           <div style="width:32px;height:32px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11.5px;flex-shrink:0;">{{ sessionIni }}</div>
           <div style="min-width:0;flex:1;">
             <div style="font-size:12.5px;font-weight:700;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ sessionEmail }}</div>
-            <div style="font-size:11px;color:#8DA0C4;">{{ sessionRole }}</div>
+            <div style="font-size:11px;color:#8DA0C4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="{{ sessionRole }}">{{ sessionSub }}</div>
           </div>
           <button sc-camel-on-click="{{ onLogout }}" style="border:1px solid rgba(148,163,184,.25);background:none;color:#C9D4E8;font-size:12px;font-weight:700;cursor:pointer;border-radius:7px;padding:5px 9px;" style-hover="color:#fff;border-color:#7F93B8;">Sair</button>
         </div>
@@ -312,6 +328,164 @@
               </span>
             </button>
           </sc-for>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isInd }}" hint-placeholder-val="{{ false }}">
+      <div style="padding:20px 28px;display:flex;flex-direction:column;gap:14px;">
+        <div data-cabecalho="" style="background:#fff;border:1px solid #E3E8F0;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.05);padding:14px 18px;display:flex;gap:14px 16px;align-items:center;flex-wrap:wrap;">
+          <div style="flex:1 1 280px;min-width:0;">
+            <div style="font-size:17px;font-weight:800;color:#0F172A;letter-spacing:-.01em;">Indicadores</div>
+            <div style="font-size:12.5px;color:#64748B;line-height:1.5;margin-top:2px;max-width:720px;text-wrap:pretty;">Os 8 números principais do mês, com a meta, o sinal (verde na meta, amarelo perto, vermelho fora) e a comparação com o mês anterior.</div>
+          </div>
+          <sc-raw-select value="{{ indEscopo }}" sc-camel-on-change="{{ indOnEscopo }}" aria-label="Loja" style="border:1px solid #D8DFEE;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;">
+            <sc-for list="{{ indEscopoOps }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+          </sc-raw-select>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button sc-camel-on-click="{{ indMesAnt }}" aria-label="Mês anterior" style="border:1px solid #D8DFEE;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">‹</button>
+            <div style="font-size:14px;font-weight:800;min-width:132px;text-align:center;">{{ indMesTitulo }}</div>
+            <button sc-camel-on-click="{{ indMesProx }}" aria-label="Próximo mês" style="border:1px solid #D8DFEE;background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:15px;">›</button>
+          </div>
+        </div>
+        <sc-if value="{{ indErro }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12.5px;color:#B42318;background:#FEF3F2;border:1px solid #FECDCA;border-radius:8px;padding:9px 12px;">{{ indErro }}</div>
+        </sc-if>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;">
+          <sc-for list="{{ indCards }}" as="c" hint-placeholder-count="8">
+            <div style="background:#fff;border:1px solid #E3E8F0;border-top:4px solid {{ c.barra }};border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.05);padding:14px 16px;display:flex;flex-direction:column;gap:6px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span style="font-size:12px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.04em;flex:1;">{{ c.nome }}</span>
+                <span style="font-size:11px;font-weight:800;color:{{ c.cor }};background:{{ c.fundo }};border-radius:999px;padding:2px 8px;">{{ c.sit }}</span>
+              </div>
+              <div style="font-size:26px;font-weight:800;color:#0F172A;font-variant-numeric:tabular-nums;">{{ c.valor }}</div>
+              <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:#475569;">
+                <span style="flex:1;">{{ c.metaTxt }}</span>
+                <sc-if value="{{ c.pode }}" hint-placeholder-val="{{ false }}"><button sc-camel-on-click="{{ c.onMeta }}" style="border:1px solid #D8DFEE;background:#fff;color:#1D4ED8;border-radius:7px;padding:3px 8px;font-size:11.5px;font-weight:700;cursor:pointer;">{{ c.metaBtn }}</button></sc-if>
+              </div>
+              <div style="height:6px;border-radius:999px;background:#EEF2F7;overflow:hidden;"><div style="height:100%;width:{{ c.largura }};background:{{ c.barra }};border-radius:999px;"></div></div>
+              <div style="font-size:12px;font-weight:700;color:{{ c.compCor }};">{{ c.comp }}</div>
+              <div style="font-size:11.5px;color:#8A94A6;line-height:1.4;">{{ c.fonte }}</div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="background:#fff;border:1px solid #E3E8F0;border-radius:14px;box-shadow:0 1px 3px rgba(16,24,40,.05);overflow:hidden;">
+          <div style="display:flex;align-items:baseline;gap:10px;padding:12px 18px;border-bottom:1px solid #EEF1F6;flex-wrap:wrap;">
+            <div style="font-size:14px;font-weight:800;flex:1;">Lojas lado a lado</div>
+            <div style="font-size:12px;color:#667085;">{{ indMesTitulo }} · cor de acordo com a meta de cada loja</div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+              <thead><tr><sc-for list="{{ indCab }}" as="h" hint-placeholder-count="6"><th style="text-align:{{ h.dir }};padding:8px 12px;background:#F8FAFC;color:#6B7280;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;border-bottom:1px solid #EEF1F6;">{{ h.t }}</th></sc-for></tr></thead>
+              <tbody>
+                <sc-for list="{{ indLinhas }}" as="r" hint-placeholder-count="5">
+                  <tr style="background:{{ r.bg }};">
+                    <sc-for list="{{ r.cels }}" as="c" hint-placeholder-count="6">
+                      <td style="text-align:{{ c.dir }};padding:8px 12px;border-bottom:1px solid #F0F2F7;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:{{ c.peso }};color:{{ c.cor }};">
+                        <span style="display:inline-flex;align-items:center;gap:6px;"><sc-if value="{{ c.ponto }}" hint-placeholder-val="{{ false }}"><span style="width:8px;height:8px;border-radius:50%;background:{{ c.ponto }};"></span></sc-if>{{ c.v }}</span>
+                      </td>
+                    </sc-for>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <sc-if value="{{ indPrevia }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12px;color:#8A94A6;">Pré-visualização: as metas ficam só neste navegador.</div>
+        </sc-if>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isPn }}" hint-placeholder-val="{{ false }}">
+      <div data-painel="" style="background:radial-gradient(1200px 500px at 85% -10%, #1E3A8A 0%, rgba(30,58,138,0) 60%), #0B1838;min-height:calc(100vh - 60px);padding:20px 28px 32px;display:flex;flex-direction:column;gap:16px;color:#E6ECF8;">
+        <div style="display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap;">
+          <div style="flex:1 1 260px;min-width:0;">
+            <div style="font-size:22px;font-weight:800;letter-spacing:-.015em;color:#fff;">{{ pnTitulo }}</div>
+            <div style="font-size:12.5px;color:#9FB2DA;margin-top:2px;">{{ pnSub }}</div>
+          </div>
+          <div style="display:flex;gap:4px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:3px;">
+            <sc-for list="{{ pnAbas }}" as="a" hint-placeholder-count="2">
+              <button sc-camel-on-click="{{ a.onClick }}" style="border:none;background:{{ a.bg }};color:{{ a.cor }};padding:7px 14px;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;">{{ a.txt }}</button>
+            </sc-for>
+          </div>
+          <sc-for list="{{ pnFiltros }}" as="f" hint-placeholder-count="2">
+            <label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9FB2DA;font-weight:700;text-transform:uppercase;letter-spacing:.04em;">{{ f.label }}
+              <sc-raw-select value="{{ f.value }}" sc-camel-on-change="{{ f.onChange }}" style="border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:7px 10px;font-size:13px;background:#13265A;color:#fff;min-width:150px;">
+                <sc-for list="{{ f.options }}" as="o" hint-placeholder-count="3"><option value="{{ o.value }}">{{ o.label }}</option></sc-for>
+              </sc-raw-select>
+            </label>
+          </sc-for>
+        </div>
+        <sc-if value="{{ pnAviso }}" hint-placeholder-val="{{ false }}">
+          <div style="font-size:12.5px;color:#FDE68A;background:rgba(253,230,138,.08);border:1px solid rgba(253,230,138,.3);border-radius:10px;padding:10px 14px;">{{ pnAviso }}</div>
+        </sc-if>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;">
+          <sc-for list="{{ pnCards }}" as="c" hint-placeholder-count="3">
+            <div style="background:{{ c.fundo }};border-radius:16px;padding:16px 18px 12px;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;min-width:0;">
+              <div style="font-size:13.5px;font-weight:700;opacity:.92;">{{ c.titulo }}</div>
+              <div style="font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin-top:2px;">{{ c.valor }}</div>
+              <div style="font-size:12.5px;opacity:.85;margin-top:4px;">{{ c.melhorTxt }}</div>
+              <div style="font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;">{{ c.melhorValor }}</div>
+              <div style="position:relative;height:84px;margin-top:10px;">
+                <svg viewBox="0 0 300 80" preserveAspectRatio="none" width="100%" height="84" aria-hidden="true" style="display:block;overflow:visible;">
+                  <path d="{{ c.area }}" fill="rgba(255,255,255,.22)"></path>
+                  <path d="{{ c.linha }}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path>
+                </svg>
+                <sc-if value="{{ c.temHover }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;top:0;bottom:0;left:{{ c.hx }};width:1px;background:rgba(255,255,255,.55);pointer-events:none;"></div>
+                  <div style="position:absolute;left:{{ c.hx }};top:{{ c.hy }};width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(11,24,56,.6);pointer-events:none;"></div>
+                  <div style="position:absolute;left:{{ c.tx }};top:-6px;transform:translateX({{ c.tdesl }});background:#0B1838;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;white-space:nowrap;pointer-events:none;">{{ c.tip }}</div>
+                </sc-if>
+                <div style="position:absolute;inset:0;display:flex;">
+                  <sc-for list="{{ c.zonas }}" as="z" hint-placeholder-count="12">
+                    <div sc-camel-on-mouse-enter="{{ z.on }}" sc-camel-on-mouse-leave="{{ z.off }}" style="flex:1;cursor:crosshair;"></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:10.5px;opacity:.75;margin-top:4px;">
+                <sc-for list="{{ pnMesesTxt }}" as="m" hint-placeholder-count="12"><span>{{ m }}</span></sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start;" data-pn-grade="">
+          <div style="background:#13265A;border:1px solid rgba(255,255,255,.08);border-radius:16px;overflow:hidden;">
+            <div style="padding:14px 18px 10px;font-size:14px;font-weight:800;color:#fff;">{{ pnTabTitulo }}</div>
+            <div style="overflow-x:auto;">
+              <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+                <thead><tr><sc-for list="{{ pnTabCab }}" as="h" hint-placeholder-count="5"><th style="text-align:{{ h.dir }};padding:8px 12px;color:#9FB2DA;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.12);">{{ h.t }}</th></sc-for></tr></thead>
+                <tbody>
+                  <sc-for list="{{ pnTabLinhas }}" as="r" hint-placeholder-count="5">
+                    <tr style="background:{{ r.bg }};">
+                      <sc-for list="{{ r.cels }}" as="c" hint-placeholder-count="5">
+                        <td style="padding:7px 12px;border-bottom:1px solid rgba(255,255,255,.06);white-space:{{ c.ws }};text-align:{{ c.dir }};font-weight:{{ c.peso }};color:#E6ECF8;background:{{ c.fundo }};font-variant-numeric:tabular-nums;min-width:{{ c.min }};">
+                          <sc-if value="{{ c.barra }}" hint-placeholder-val="{{ false }}">
+                            <div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:16px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;"><div style="height:100%;width:{{ c.larg }};background:{{ c.barra }};border-radius:0 4px 4px 0;"></div></div><span style="min-width:72px;text-align:right;">{{ c.v }}</span></div>
+                          </sc-if>
+                          <sc-if value="{{ c.texto }}" hint-placeholder-val="{{ true }}">{{ c.v }}</sc-if>
+                        </td>
+                      </sc-for>
+                    </tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div style="background:#13265A;border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:14px 18px 16px;">
+            <div style="font-size:14px;font-weight:800;color:#fff;">{{ pnBarTitulo }}</div>
+            <div style="font-size:12px;color:#9FB2DA;margin-top:2px;margin-bottom:12px;">{{ pnBarSub }}</div>
+            <sc-if value="{{ pnBarVazio }}" hint-placeholder-val="{{ false }}"><div style="padding:18px 0;text-align:center;font-size:13px;color:#9FB2DA;">Sem dados no período.</div></sc-if>
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <sc-for list="{{ pnBarras }}" as="b" hint-placeholder-count="5">
+                <div title="{{ b.tip }}" style="display:grid;grid-template-columns:minmax(90px,30%) minmax(0,1fr);gap:10px;align-items:center;">
+                  <div style="font-size:12.5px;color:#C9D4E8;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ b.nome }}</div>
+                  <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                    <div style="height:22px;width:{{ b.larg }};background:{{ b.cor }};border-radius:0 4px 4px 0;min-width:3px;"></div>
+                    <span style="font-size:12px;font-weight:700;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;">{{ b.v }}</span>
+                  </div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
         </div>
       </div>
     </sc-if>
@@ -3239,7 +3413,10 @@
         <sc-for list="{{ adminUsers }}" as="u" hint-placeholder-count="2">
           <div style="padding:10px 0;border-bottom:1px solid #F1F3F9;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;">
-            <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;">{{ u.email }}</div>
+            <div style="min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;">
+              <input type="text" value="{{ u.nomeAtual }}" sc-camel-on-change="{{ u.onNomeChange }}" sc-camel-on-blur="{{ u.onNomeBlur }}" placeholder="Nome da pessoa" aria-label="Nome" style="border:1px solid transparent;border-radius:6px;padding:3px 6px;margin-left:-6px;font-size:13.5px;font-weight:700;color:#0F172A;background:transparent;max-width:260px;" style-hover="border-color:#D8DFEE;background:#fff;">
+              <div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#64748B;">{{ u.email }}</div>
+            </div>
             <sc-raw-select value="{{ u.role }}" sc-camel-on-change="{{ u.onRoleChange }}" style="border:1px solid #D8DFEE;border-radius:6px;padding:3px 6px;font-size:11.5px;background:#fff;">
               <option value="admin">admin</option>
               <option value="usuario">usuario</option>
@@ -3275,6 +3452,7 @@
 
         <div style="font-size:12.5px;font-weight:700;color:#374151;margin:18px 0 8px;">Criar usuário</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input type="text" value="{{ newUserNome }}" sc-camel-on-change="{{ onNewUserNome }}" placeholder="nome completo" style="flex:1;min-width:160px;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;box-sizing:border-box;">
           <input type="email" value="{{ newUserEmail }}" sc-camel-on-change="{{ onNewUserEmail }}" placeholder="e-mail" style="flex:1;min-width:160px;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;box-sizing:border-box;">
           <input type="text" value="{{ newUserSenha }}" sc-camel-on-change="{{ onNewUserSenha }}" placeholder="senha" style="width:120px;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;box-sizing:border-box;">
           <sc-raw-select value="{{ newUserRole }}" sc-camel-on-change="{{ onNewUserRole }}" style="padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;">
@@ -3289,7 +3467,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <sc-raw-select value="{{ changeUserEmail }}" sc-camel-on-change="{{ onChangeUserEmail }}" style="flex:1;min-width:160px;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;">
             <sc-for list="{{ adminUsers }}" as="u" hint-placeholder-count="2">
-              <option value="{{ u.email }}">{{ u.email }}</option>
+              <option value="{{ u.email }}">{{ u.rotulo }}</option>
             </sc-for>
           </sc-raw-select>
           <input type="text" value="{{ changeUserSenha }}" sc-camel-on-change="{{ onChangeUserSenha }}" placeholder="nova senha" style="width:140px;padding:8px 10px;border:1px solid #D8DFEE;border-radius:7px;font-size:13px;box-sizing:border-box;">
@@ -3364,7 +3542,7 @@ class Component extends DCLogic {
     debts: [], auditLog: [], locks: {},
     newDebtCredor: "", newDebtValorRaw: 0, newDebtMes: new Date().getMonth(), newDebtAno: new Date().getFullYear(), newDebtJuros: 0,
     adminOpen: false,
-    newUserEmail:"", newUserSenha:"", newUserRole:"usuario",
+    newUserEmail:"", newUserSenha:"", newUserRole:"usuario", newUserNome:"", nomeEdit:{},
     changeUserEmail:"", changeUserSenha:"", adminMsg:"",
     exportMonth: new Date().getMonth(), exportYear: new Date().getFullYear(), exportScope: "consolidado", exportLoja: "todas",
     opIdByName: {}, catIdByCode: {}, catCodeById: {}, opNameById: {},
@@ -3388,6 +3566,8 @@ class Component extends DCLogic {
     comVendas: [], comLotes: [], comCarregado: false, comSub: "painel", comComissoes: {}, comMetrica: "liquido", cmComp: compAtualISO(), cmDados: null, cmCompCarregada: "", cmCarregando: false, cmSujo: false, cmSalvando: false, cmMsg: "", cmMsgErro: false, cmInfo: "", comAno: "", comMes: "", comLoja: "", comVendedor: "", comArq: null, comErroImp: "", comImpMsg: "", comEnviando: false, comErro: "",
     compDados: {}, compAnos: {}, compDraft: {}, compMsg: "", anRegime: "caixa", anEscopo: "op", cmHist: [], cmCarregado: false, cmErro: "",
     ckViagens: [], ckFones: {}, ckFeitos: {}, ckCarregado: false, ckArquivo: "", ckImportadoEm: null, ckDias: 30, ckCia: "todas", ckBusca: "", ckOcultarFeitos: false, ckMsg: "", ckErro: "", ckLendo: false, ckFoneEdit: {}, ckCopiado: null,
+    pnAba: "resultado", pnAno: null, pnEscopo: "grupo", pnLoja: "", pnHover: null,
+    indMetas: {}, indCarregado: false, indErro: "", indEscopo: "grupo", indMes: null,
     hd2Chamados: [], hd2Leituras: {}, hd2Eu: null, hd2Cfg: null, hd2EmailAuto: false, hd2Carregado: false, hd2Erro: "", hd2Msg: "", hd2Sub: "chamados", hd2Filtro: "abertos", hd2Busca: "", hd2SelId: null, hd2Resposta: "", hd2ArqRespTxt: "", hd2Novo: null, hd2ArqNovoTxt: "", hd2Enviando: false, hd2CfgForm: null, hd2Mes: null,
     mktRegs: [], mktCarregado: false, mktMes: new Date().toISOString().slice(0,7), mktSub: "painel", mktForm: null, mktErro: "", mktMsg: "", mktSalvando: false, metaAds: null, metaAdsCarregado: false, metaAdsErro: "", metaResp: null, metaRespCarregado: false, metaRespErro: "", metaCfg: null, metaForm: null, metaPosts: null, metaSincronizando: false,
     grLista: [], grEmissores: [], grCarregado: false, grEmailAtivo: false, grCopia: 0, grMes: new Date().toISOString().slice(0,7), grForm: null, grLendo: false, grProg: 0, grErro: "", grMsg: "", grFiltro: "pendentes", grSalvando: false,
@@ -3515,8 +3695,8 @@ class Component extends DCLogic {
     apiFetch("/api/me").then(me=>{
       const cur = this.state.session;
       if(!cur || !me) return;
-      if(JSON.stringify(cur.permissoes||null)===JSON.stringify(me.permissoes||null) && cur.role===me.role) return;
-      const session = {...cur, role:me.role, permissoes:me.permissoes||null};
+      if(JSON.stringify(cur.permissoes||null)===JSON.stringify(me.permissoes||null) && cur.role===me.role && (cur.nome||"")===(me.nome||"")) return;
+      const session = {...cur, nome:me.nome||"", role:me.role, permissoes:me.permissoes||null};
       this.setState({session}); this.persistSession(session);
     }).catch(()=>{});
     try{
@@ -3650,7 +3830,7 @@ class Component extends DCLogic {
   refreshAdminData(){
     if(!API_BASE_URL) return;
     Promise.all([apiFetch("/api/usuarios"), apiFetch("/api/auditoria")]).then(([users,audit])=>{
-      const mapped = users.map(u=>({email:u.email, role:u.role, permissoes:u.permissoes||null, remoteId:u.id, senha:""}));
+      const mapped = users.map(u=>({email:u.email, nome:u.nome||"", role:u.role, permissoes:u.permissoes||null, remoteId:u.id, senha:""}));
       // O select "Alterar senha" mostrava o primeiro usuário da API enquanto o
       // estado guardava um e-mail antigo (ou vazio) e o Salvar não fazia nada.
       const atual = this.state.changeUserEmail;
@@ -4323,7 +4503,7 @@ class Component extends DCLogic {
       const body = this.state.authMode==="entrar" ? {email,senha} : {email:this.state.authEmail.trim(),senha};
       apiFetch(path,{method:"POST", body:JSON.stringify(body)}).then(data=>{
         localStorage.setItem(LS_TOKEN, data.token);
-        const session = {email:data.user.email, role:data.user.role, permissoes:data.user.permissoes||null};
+        const session = {email:data.user.email, nome:data.user.nome||"", role:data.user.role, permissoes:data.user.permissoes||null};
         this.setState({session, authError:""});
         this.persistSession(session);
         this.loadFromApi();
@@ -4341,7 +4521,7 @@ class Component extends DCLogic {
     if(this.state.authMode==="entrar"){
       const u = this.state.users.find(x=>x.email.toLowerCase()===email && x.senha===senha);
       if(!u){ this.setState({authError:"E-mail ou senha inválidos."}); return; }
-      const session = {email:u.email, role:u.role};
+      const session = {email:u.email, nome:u.nome||"", role:u.role};
       this.setState({session, authError:""}); this.persistSession(session);
     } else {
       if(this.state.users.some(x=>x.email.toLowerCase()===email)){ this.setState({authError:"E-mail já cadastrado."}); return; }
@@ -4367,19 +4547,37 @@ class Component extends DCLogic {
     apply();
   }
 
+  // Nome da pessoa: aparece no menu, na saudação da tela Início, nos chamados do help desk e na auditoria.
+  salvarNomeUsuario(u, nome){
+    nome = String(nome||"").trim();
+    if(nome===(u.nome||"")) return;
+    const apply = ()=>{
+      const users = this.state.users.map(x=>x.email===u.email ? {...x, nome} : x);
+      const ses = this.state.session && this.state.session.email===u.email ? {...this.state.session, nome} : null;
+      this.setState({users, adminMsg:"Nome de "+u.email+" salvo.", ...(ses ? {session:ses} : {})});
+      if(ses) this.persistSession(ses);
+      this.persistUsers(users);
+    };
+    if(API_BASE_URL && u.remoteId){
+      apiFetch("/api/usuarios/"+u.remoteId+"/nome", {method:"PATCH", body:JSON.stringify({nome})}).then(apply)
+        .catch(()=>this.setState({adminMsg:"Falha ao salvar o nome na API (publique o server.js novo)."}));
+      return;
+    }
+    apply();
+  }
   createUser(){
     const email = this.state.newUserEmail.trim();
     if(!email || !this.state.newUserSenha){ return; }
     if(this.state.users.some(u=>u.email.toLowerCase()===email.toLowerCase())){ this.setState({adminMsg:"E-mail já existe."}); return; }
-    const role = this.state.newUserRole, senha = this.state.newUserSenha;
-    const apply = ()=>{
-      const users=[...this.state.users,{email,senha,role}];
-      this.setState({users,newUserEmail:"",newUserSenha:"",adminMsg:"Usuário criado."});
+    const role = this.state.newUserRole, senha = this.state.newUserSenha, nome = String(this.state.newUserNome||"").trim();
+    const apply = (r)=>{
+      const users=[...this.state.users,{email,nome,senha,role, ...(r && r.id ? {remoteId:r.id} : {})}];
+      this.setState({users,newUserEmail:"",newUserSenha:"",newUserNome:"",adminMsg:"Usuário criado."});
       this.persistUsers(users);
-      this.logAudit("Criou usuário", `${email} (${role})`);
+      this.logAudit("Criou usuário", `${nome ? nome+" · " : ""}${email} (${role})`);
     };
     if(API_BASE_URL){
-      apiFetch("/api/usuarios",{method:"POST", body:JSON.stringify({email,senha,role})}).then(apply)
+      apiFetch("/api/usuarios",{method:"POST", body:JSON.stringify({email,nome,senha,role})}).then(apply)
         .catch(()=>this.setState({adminMsg:"Falha ao criar usuário na API."}));
       return;
     }
@@ -4769,6 +4967,8 @@ class Component extends DCLogic {
   moduloEfetivo(){
     const ok = {financeiro: ABAS_PERM.some(a=>this.permAba(a.id)!=="nenhum"), comercial: this.permAba("comercial")!=="nenhum" || this.permAba("grupos")!=="nenhum" || this.permAba("checkin")!=="nenhum", marketing: this.permAba("marketing")!=="nenhum", helpdesk: this.permAba("helpdesk")!=="nenhum", rh: false};
     if(this.state.modulo==="inicio") return "inicio";
+    if(this.state.modulo==="indicadores" && this.permAba("operacao")!=="nenhum") return "indicadores";
+    if(this.state.modulo==="paineis" && (this.permAba("operacao")!=="nenhum" || this.permAba("comercial")!=="nenhum")) return "paineis";
     if(ok[this.state.modulo]) return this.state.modulo;
     return ["financeiro","comercial","marketing","helpdesk","rh"].find(m=>ok[m]) || "financeiro";
   }
@@ -5692,7 +5892,11 @@ class Component extends DCLogic {
     };
     const irInicio = ()=>{ this.flushCommits(); this.setState({modulo:"inicio", menuMobile:false, navBusca:""}); };
     const gInicio = {bg: mod==="inicio" ? "#1D4ED8" : "transparent", fg: mod==="inicio" ? "#fff" : "#C9D4E8", onClick: irInicio};
-    const telas = [{label:"Início", grupo:"Visão geral", onClick:irInicio}]
+    const irInd = ()=>{ this.flushCommits(); this.setState({modulo:"indicadores", menuMobile:false, navBusca:""}); };
+    const irPn = ()=>{ this.flushCommits(); this.setState({modulo:"paineis", menuMobile:false, navBusca:""}); };
+    const gPn = {mostra: this.permAba("operacao")!=="nenhum" || this.permAba("comercial")!=="nenhum", bg: mod==="paineis" ? "#1D4ED8" : "transparent", fg: mod==="paineis" ? "#fff" : "#C9D4E8", onClick: irPn};
+    const gInd = {mostra: this.permAba("operacao")!=="nenhum", bg: mod==="indicadores" ? "#1D4ED8" : "transparent", fg: mod==="indicadores" ? "#fff" : "#C9D4E8", onClick: irInd};
+    const telas = [{label:"Início", grupo:"Visão geral", onClick:irInicio}].concat(gInd.mostra ? [{label:"Indicadores", grupo:"Visão geral", onClick:irInd}] : []).concat(gPn.mostra ? [{label:"Painéis", grupo:"Visão geral", onClick:irPn}] : [])
       .concat(navFin.filter(n=>!n.seta).map(n=>({label:n.label, grupo:"Financeiro", onClick:n.onClick})))
       .concat(navCom.map(n=>({label:n.label, grupo:"Comercial", onClick:n.onClick})), navMkt.map(n=>({label:n.label, grupo:"Marketing", onClick:n.onClick})),
         navHd.map(n=>({label:n.label, grupo:"Help desk", onClick:n.onClick})), navRh.map(n=>({label:n.label, grupo:"RH", onClick:n.onClick})));
@@ -5702,7 +5906,7 @@ class Component extends DCLogic {
     const telaDe = (grupo, label)=>telas.find(t=>t.grupo===grupo && t.label===label);
     const layoutVals = {
       navFin:navFinV, navCom:navComV, navMkt:navMktV, navHd:navHdV, navRh:navRhV,
-      gInicio, gFin:grupoNav("financeiro", navFin), gCom:grupoNav("comercial", navCom), gMkt:grupoNav("marketing", navMkt), gHd:grupoNav("helpdesk", navHd), gRh:grupoNav("rh", navRh),
+      gInicio, gInd, gPn, gFin:grupoNav("financeiro", navFin), gCom:grupoNav("comercial", navCom), gMkt:grupoNav("marketing", navMkt), gHd:grupoNav("helpdesk", navHd), gRh:grupoNav("rh", navRh),
       veuMenu: s.menuMobile ? "1" : "0", menuAbertoAttr: s.menuMobile ? "1" : "0",
       abrirMenu:()=>this.setState({menuMobile:true}), fecharMenu:()=>this.setState({menuMobile:false}),
       navBusca: s.navBusca||"", onNavBusca:(e)=>this.setState({navBusca:e.target.value}),
@@ -5764,9 +5968,9 @@ class Component extends DCLogic {
       }
       alertas.sort((a,b)=>(b.n>0)-(a.n>0));
       const pend = alertas.filter(a=>a.n>0).length;
-      const hora = new Date().getHours(), nome = String((s.session&&s.session.email)||"").split("@")[0].split(/[._-]/)[0];
+      const hora = new Date().getHours(), nome = String((s.session&&s.session.nome) || String((s.session&&s.session.email)||"").split("@")[0].split(/[._-]/)[0]).trim().split(/\s+/)[0];
       const leadsMes = (s.mktRegs||[]).filter(r=>r.tipo==="lead" && String(r.data||"").slice(0,7)===hojeI.slice(0,7)).length;
-      const ATALHOS = [["Financeiro","Por operação"],["Financeiro","Lançamentos"],["Financeiro","Contas Administrativas"],["Financeiro","Faturamento diário"],["Financeiro","Conferência de fatura"],
+      const ATALHOS = [["Visão geral","Indicadores"],["Visão geral","Painéis"],["Financeiro","Por operação"],["Financeiro","Lançamentos"],["Financeiro","Contas Administrativas"],["Financeiro","Faturamento diário"],["Financeiro","Conferência de fatura"],
         ["Comercial","Painel de vendas"],["Comercial","Calendário de grupos"],["Comercial","Check-in"],["Marketing","Painel"],["Marketing","Anúncios Meta"],["Help desk","Chamados"],["Help desk","Meus chamados"]];
       Object.assign(layoutVals, {
         inHoje: (t=>t.charAt(0).toUpperCase()+t.slice(1))(new Date().toLocaleDateString("pt-BR", {weekday:"long", day:"numeric", month:"long", year:"numeric"})),
@@ -5843,7 +6047,7 @@ class Component extends DCLogic {
         onExcluir:()=>this.rhExcluirAus(a.id)}; });
 
     return {
-      sessionIni: ini(me),
+      sessionIni: s.session && s.session.nome ? s.session.nome.trim().split(/\s+/).filter(Boolean).map(p=>p[0]).filter((_,i,a)=>i===0||i===a.length-1).join("").toUpperCase().slice(0,2) : ini(me),
       showModFin: navFin.length>0, showModHd: hdPerm!=="nenhum", showModRh: false, showModCom: comPerm!=="nenhum" || grPerm!=="nenhum" || this.permAba("checkin")!=="nenhum",
       ...layoutVals, showModMkt: mktPerm!=="nenhum",
       isModFin: mod==="financeiro", isModHd: mod==="helpdesk", isModRh: mod==="rh",
@@ -5851,8 +6055,8 @@ class Component extends DCLogic {
       finDescricao: viewEf==="faturas" ? (({recebimentos:"Confirme na conta os valores a receber das faturas.", apuracao:"Apuração das faturas da competência: o que foi pago, recebido e o saldo.", cartoes:"Cartões a conferir no mês: marque cada fatura conferida e lançada.", cartoesmes:"Valor de cada cartão mês a mês, recebimentos e pagamentos das faturas.", projecao:"Parcelas futuras de cada cartão nos próximos meses.", cadastros:"Cadastro dos cartões, bandeiras e responsáveis."})[s.faturaSub] || "Lançamento, conferência e pagamento das faturas por competência. Não entra nos números do DRE.")
         : (FIN_DESC[viewEf] || ""),
       showMesAno: !["faturas","contasadm"].includes(viewEf),
-      crumbModulo: mod==="inicio"?"Início":mod==="financeiro"?"Financeiro":mod==="comercial"?"Comercial":mod==="marketing"?"Marketing":mod==="helpdesk"?"Help desk":"RH / Pessoas",
-      crumbPagina: mod==="inicio"?"Visão geral":mod==="financeiro"?finLabel:mod==="comercial"?comLabel:mod==="marketing"?(MKT_SUBS.find(x=>x[0]===mktSubEf)||[])[1]:mod==="helpdesk"?hdLabel:rhLabel,
+      crumbModulo: mod==="paineis"?"Painéis":mod==="indicadores"?"Indicadores":mod==="inicio"?"Início":mod==="financeiro"?"Financeiro":mod==="comercial"?"Comercial":mod==="marketing"?"Marketing":mod==="helpdesk"?"Help desk":"RH / Pessoas",
+      crumbPagina: mod==="paineis"?(s.pnAba==="vendas"?"Vendas":"Resultado"):mod==="indicadores"?"Visão do mês":mod==="inicio"?"Visão geral":mod==="financeiro"?finLabel:mod==="comercial"?comLabel:mod==="marketing"?(MKT_SUBS.find(x=>x[0]===mktSubEf)||[])[1]:mod==="helpdesk"?hdLabel:rhLabel,
       perfilOptions: Object.keys(PERFIS_PRONTOS),
       lojaOptions: LOJAS,
 
@@ -6560,7 +6764,7 @@ class Component extends DCLogic {
   }
   renderVals(){
     if((this.state.units[this.state.opIndex]||{}).ativo===false && !this._guardOp){ this._guardOp = true; setTimeout(()=>{ this._guardOp = false; this.garantirOpAtiva(); }, 0); }
-    const d = this.renderValsDre(); return {...d, ...this.portalVals(d), ...this.comVals(), ...this.impVals(), ...this.confVals(), ...this.fdVals(), ...this.grVals(), ...this.ckVals(), ...this.mktVals(), ...this.hd2Vals(), ...this.compVals(), ...this.anVals(), ...this.cmVals(), ...this.fcVals(), ...this.cpVals(), ...this.previaVals(), versaoTexto: "v" + VERSAO_SISTEMA + " · " + VERSAO_DATA.split("-").reverse().join("/"), versaoCurta: "v" + VERSAO_SISTEMA, dreAviso: this.state.dreAviso || "", showFinTopo: !["conferencia","fatdiario","fluxocaixa"].includes(this.viewEfetiva())}; }
+    const d = this.renderValsDre(); return {...d, ...this.portalVals(d), ...this.comVals(), ...this.impVals(), ...this.confVals(), ...this.fdVals(), ...this.grVals(), ...this.ckVals(), ...this.mktVals(), ...this.hd2Vals(), ...this.indVals(), ...this.pnVals(), ...this.compVals(), ...this.anVals(), ...this.cmVals(), ...this.fcVals(), ...this.cpVals(), ...this.previaVals(), versaoTexto: "v" + VERSAO_SISTEMA + " · " + VERSAO_DATA.split("-").reverse().join("/"), versaoCurta: "v" + VERSAO_SISTEMA, dreAviso: this.state.dreAviso || "", showFinTopo: !["conferencia","fatdiario","fluxocaixa"].includes(this.viewEfetiva())}; }
   // ---------- Financeiro: faturamento diário ----------
   fdEmpresa(){ return FD_EMPRESAS.find(e=>e.id===this.state.fdEmp) || FD_EMPRESAS[0]; }
   fdLocal(){ try{ return JSON.parse(localStorage.getItem(LS_FD)||"{}") || {}; }catch(e){ return {}; } }
@@ -7128,6 +7332,158 @@ class Component extends DCLogic {
       if(!API_BASE_URL) this.grGravarLocal(this.state.grLista, lista);
       this.setState({grEmissores:lista, grErro:""});
     }catch(err){ this.setState({grErro:"Não foi possível salvar o emissor ("+err.message+")."}); }
+  }
+  // ---------- Painéis (dashboards anuais) ----------
+  pnVals(){
+    const s = this.state;
+    if(this.moduloEfetivo()!=="paineis") return {isPn:false};
+    const podeDre = this.permAba("operacao")!=="nenhum", podeCom = this.permAba("comercial")!=="nenhum";
+    const aba = (s.pnAba==="vendas" && podeCom) || !podeDre ? "vendas" : "resultado";
+    if(aba==="vendas" && !s.comCarregado && !this._comIndPedido){ this._comIndPedido = true; setTimeout(()=>this.carregarComercial(), 0); }
+    const ano = s.pnAno || s.year, hv = s.pnHover || {};
+    const abas = [["resultado","Resultado (DRE)", podeDre], ["vendas","Vendas", podeCom]].filter(a=>a[2])
+      .map(([id,txt])=>({txt, bg: aba===id ? "#2563EB" : "transparent", cor: aba===id ? "#fff" : "#C9D4E8", onClick:()=>this.setState({pnAba:id, pnHover:null})}));
+    const anos = [ano-2, ano-1, ano, ano+1].map(a=>({value:String(a), label:String(a)}));
+    const fAno = {label:"Ano", value:String(ano), options:anos, onChange:(e)=>this.setState({pnAno:+e.target.value, pnHover:null})};
+    const brl = v=>formatMoeda(v||0), curto = v=>typeof formatBRLCurto==="function" ? formatBRLCurto(v||0) : brl(v);
+    const pct = v=>v==null || !isFinite(v) ? "—" : (v*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+    const FUNDOS = ["linear-gradient(135deg,#2563EB 0%,#1E3A8A 100%)", "linear-gradient(135deg,#0EA5E9 0%,#0C4A6E 100%)", "linear-gradient(135deg,#6366F1 0%,#312E81 100%)"];
+    // Cartão com a série de 12 meses, melhor mês e dica ao passar o mouse.
+    const cartao = (k, titulo, total, serie, fmt, melhorIdx)=>{
+      const g = pnSerie(serie.map(v=>v==null || !isFinite(v) ? 0 : v)), h = hv.k===k ? hv.i : null;
+      const temMelhor = melhorIdx!=null && melhorIdx>=0;
+      return {titulo, valor:total, fundo:FUNDOS[k], area:g.area, linha:g.linha,
+        melhorTxt: temMelhor ? "Melhor mês: "+MESES[melhorIdx].toLowerCase() : "Sem lançamentos no ano", melhorValor: temMelhor ? fmt(serie[melhorIdx]) : "",
+        temHover: h!=null, hx: h!=null ? (g.pts[h].x/g.W*100).toFixed(2)+"%" : "0%", hy: h!=null ? (g.pts[h].y/g.H*84).toFixed(1)+"px" : "0px",
+        tx: h!=null ? (g.pts[h].x/g.W*100).toFixed(2)+"%" : "0%", tdesl: h==null ? "-50%" : h<2 ? "0%" : h>9 ? "-100%" : "-50%",
+        tip: h!=null ? MESES[h]+": "+fmt(serie[h]) : "",
+        zonas: PN_MESES.map((_,i)=>({on:()=>this.setState({pnHover:{k, i}}), off:()=>{ const x = this.state.pnHover; if(x && x.k===k && x.i===i) this.setState({pnHover:null}); }}))};
+    };
+    const idxMax = arr=>{ let b = -1, bv = -Infinity; arr.forEach((v,i)=>{ if(v!=null && isFinite(v) && v>bv && v!==0){ bv = v; b = i; } }); return b; };
+    const cel = (v, o={})=>({v:String(v), dir:o.dir||"right", peso:o.peso||500, fundo:o.fundo||"transparent", barra:o.barra||"", larg:o.larg||"0%", texto:!o.barra, min:o.min||"0", ws:o.ws||"nowrap"});
+    const larg = (v, max)=>max>0 ? Math.max(1, Math.round(Math.max(0, v)/max*100))+"%" : "0%";
+    const out = {isPn:true, pnAbas:abas, pnMesesTxt:PN_MESES, pnAviso:""};
+
+    if(aba==="resultado"){
+      const ativas = s.units.filter(u=>u.ativo!==false);
+      const escopo = s.pnEscopo && (s.pnEscopo==="grupo" || ativas.some(u=>u.name===s.pnEscopo)) ? s.pnEscopo : "grupo";
+      const serie = pnDreAno(s.units, escopo, ano);
+      const fat = serie.map(r=>r ? r.faturamento : 0), rec = serie.map(r=>r ? r.receita : 0), mar = serie.map((r,i)=>fat[i] ? rec[i]/fat[i] : null);
+      const tFat = fat.reduce((a,b)=>a+b,0), tRec = rec.reduce((a,b)=>a+b,0);
+      out.pnTitulo = "Análise de faturamento e margem"; out.pnSub = (escopo==="grupo" ? "Grupo · todas as operações ativas" : escopo.replace(/^Loja /,""))+" · "+ano+" · valores do DRE (caixa)";
+      out.pnFiltros = [fAno, {label:"Operação", value:escopo, options:[{value:"grupo", label:"Grupo (todas)"}].concat(ativas.map(u=>({value:u.name, label:u.name.replace(/^Loja /,"")}))), onChange:(e)=>this.setState({pnEscopo:e.target.value, pnHover:null})}];
+      if(!tFat && !tRec) out.pnAviso = "Nenhum lançamento no DRE em "+ano+" para esta seleção.";
+      out.pnCards = [cartao(0, "Faturamento", brl(tFat), fat, brl, idxMax(fat)), cartao(1, "Receita (margem da agência)", brl(tRec), rec, brl, idxMax(rec)),
+        cartao(2, "% Margem geral", pct(tFat ? tRec/tFat : null), mar, pct, idxMax(mar))];
+      // Tabela por operação no ano
+      const porOp = ativas.map(u=>{ const r = sumResults(PN_MESES.map((_,m)=>computeUnitMonth(u, ano, m))); return {nome:u.name.replace(/^Loja /,""), ...r}; }).sort((a,b)=>b.faturamento-a.faturamento);
+      const mxF = Math.max(0, ...porOp.map(o=>o.faturamento)), mxR = Math.max(0, ...porOp.map(o=>o.receita));
+      const tom = m=>m==null ? "transparent" : "rgba(51,140,237,"+Math.min(.55, .08 + Math.max(0, m)*1.6).toFixed(2)+")";
+      const g = sumResults(porOp);
+      out.pnTabTitulo = "Por operação · "+ano;
+      out.pnTabCab = [{t:"Operação", dir:"left"}, {t:"Faturamento", dir:"left"}, {t:"Receita", dir:"left"}, {t:"% Margem", dir:"right"}, {t:"Lucro final", dir:"right"}];
+      out.pnTabLinhas = porOp.map(o=>({bg:"transparent", cels:[cel(o.nome, {dir:"left", peso:700, ws:"normal", min:"120px"}), cel(curto(o.faturamento), {dir:"left", barra:PN_COR.serie1, larg:larg(o.faturamento, mxF), min:"150px"}),
+        cel(curto(o.receita), {dir:"left", barra:PN_COR.serie2, larg:larg(o.receita, mxR), min:"130px"}), cel(pct(o.faturamento ? o.receita/o.faturamento : null), {fundo:tom(o.faturamento ? o.receita/o.faturamento : null), peso:700}),
+        cel(brl(o.lucroFinal), {peso:700})]}))
+        .concat([{bg:"rgba(255,255,255,.04)", cels:[cel("Total", {dir:"left", peso:800}), cel(brl(g.faturamento), {dir:"left", peso:800}), cel(brl(g.receita), {dir:"left", peso:800}), cel(pct(g.faturamento ? g.receita/g.faturamento : null), {peso:800}), cel(brl(g.lucroFinal), {peso:800})]}]);
+      // Barras: despesas do ano por categoria
+      const t = sumResults(serie.filter(Boolean));
+      const cats = [["Pessoal", t.pessoal], ["Ocupação", t.ocupacao], ["Marketing", t.marketing], ["Outras despesas", t.outras], ["Custos extras", t.custosExtras], ["Passivo", t.passivo], ["Pró-labore", t.proLabore]]
+        .filter(c=>c[1]>0).sort((a,b)=>b[1]-a[1]);
+      const mx = cats.length ? cats[0][1] : 0, totD = cats.reduce((a,c)=>a+c[1],0);
+      out.pnBarTitulo = "Para onde vai o dinheiro"; out.pnBarSub = "Despesas de "+ano+" por categoria · total "+brl(totD);
+      out.pnBarras = cats.map(([nome, v])=>({nome, v:curto(v)+" · "+pct(totD ? v/totD : null), larg:larg(v, mx), cor:PN_COR.serie1, tip:nome+": "+brl(v)})); out.pnBarVazio = !cats.length;
+    } else {
+      const V = s.comVendas||[];
+      const filiais = Array.from(new Set(V.map(v=>String(v[5]||"")).filter(Boolean))).sort();
+      const filial = filiais.includes(String(s.pnLoja)) ? String(s.pnLoja) : "";
+      const {meses, doAno, liq} = pnVendasAno(V.filter(v=>!filial || String(v[5])===filial), ano, "");
+      const L = meses.map(m=>m.liq), N = meses.map(m=>m.n), T = meses.map(m=>m.n ? m.liq/m.n : null);
+      const tL = L.reduce((a,b)=>a+b,0), tN = N.reduce((a,b)=>a+b,0);
+      out.pnTitulo = "Análise de vendas"; out.pnSub = (filial ? "Filial "+filial : "Todas as filiais")+" · "+ano+" · relatórios de vendas importados no Comercial";
+      out.pnFiltros = [fAno, {label:"Filial", value:filial, options:[{value:"", label:"Todas"}].concat(filiais.map(f=>({value:f, label:"Filial "+f}))), onChange:(e)=>this.setState({pnLoja:e.target.value, pnHover:null})}];
+      if(!tN) out.pnAviso = "Nenhuma venda importada em "+ano+". Importe os relatórios em Comercial › Importar relatório.";
+      out.pnCards = [cartao(0, "Faturamento líquido", brl(tL), L, brl, idxMax(L)), cartao(1, "Vendas", tN.toLocaleString("pt-BR"), N, v=>(v||0).toLocaleString("pt-BR")+" vendas", idxMax(N)),
+        cartao(2, "Ticket médio", brl(tN ? tL/tN : 0), T, brl, idxMax(T))];
+      const grupo = (i)=>{ const m = new Map(); doAno.forEach(v=>{ const k = String(v[i]||"(não informado)").trim(); const g = m.get(k)||{nome:k, n:0, liq:0}; g.n++; g.liq += liq(v); m.set(k, g); }); return [...m.values()].sort((a,b)=>b.liq-a.liq); };
+      const cons = grupo(1), mxL = cons.length ? cons[0].liq : 0, mxN = Math.max(0, ...cons.map(c=>c.n));
+      out.pnTabTitulo = "Por consultor · "+ano;
+      out.pnTabCab = [{t:"Consultor", dir:"left"}, {t:"Líquido", dir:"left"}, {t:"Vendas", dir:"left"}, {t:"Ticket médio", dir:"right"}, {t:"% do total", dir:"right"}];
+      out.pnTabLinhas = cons.map(c=>({bg:"transparent", cels:[cel(c.nome, {dir:"left", peso:700, ws:"normal", min:"110px"}), cel(curto(c.liq), {dir:"left", barra:PN_COR.serie1, larg:larg(c.liq, mxL), min:"150px"}),
+        cel(String(c.n), {dir:"left", barra:PN_COR.serie2, larg:larg(c.n, mxN), min:"120px"}), cel(brl(c.n ? c.liq/c.n : 0)), cel(pct(tL ? c.liq/tL : null), {peso:700})]}))
+        .concat(cons.length ? [{bg:"rgba(255,255,255,.04)", cels:[cel("Total", {dir:"left", peso:800}), cel(brl(tL), {dir:"left", peso:800}), cel(String(tN), {dir:"left", peso:800}), cel(brl(tN ? tL/tN : 0), {peso:800}), cel("100%", {peso:800})]}] : []);
+      const forn = grupo(2).slice(0, 8), mx = forn.length ? forn[0].liq : 0;
+      out.pnBarTitulo = "Fornecedores que mais trazem resultado"; out.pnBarSub = "Faturamento líquido de "+ano+" · os 8 maiores";
+      out.pnBarras = forn.map(f=>({nome:f.nome, v:curto(f.liq)+" · "+f.n+" venda(s)", larg:larg(f.liq, mx), cor:PN_COR.serie1, tip:f.nome+": "+brl(f.liq)})); out.pnBarVazio = !forn.length;
+    }
+    return out;
+  }
+  // ---------- Indicadores ----------
+  indCarregarMetas(){
+    if(!API_BASE_URL){ let m = {}; try{ m = JSON.parse(localStorage.getItem(LS_IND_METAS)||"{}")||{}; }catch(e){} this.setState({indMetas:m, indCarregado:true}); return; }
+    apiJson("/api/indicadores/metas").then(r=>this.setState({indMetas:(r&&r.metas)||{}, indCarregado:true, indErro:""}))
+      .catch(e=>this.setState({indCarregado:true, indMetas:{}, indErro:"Não foi possível carregar as metas ("+e.message+")."}));
+  }
+  async indDefinirMeta(escopo, def, atual){
+    const pct = def.fmt==="pct";
+    const txt = window.prompt("Meta de \""+def.nome+"\""+(escopo==="grupo" ? " do grupo" : " · "+escopo)+(pct ? " (em %):" : " (R$):"), atual==null ? "" : pct ? String(+(atual*100).toFixed(2)).replace(".", ",") : formatMoeda(atual).replace(/^R\$\s?/,""));
+    if(txt==null) return;
+    const limpo = String(txt).trim();
+    const metas = JSON.parse(JSON.stringify(this.state.indMetas||{}));
+    metas[escopo] = metas[escopo] || {};
+    if(!limpo) delete metas[escopo][def.id];
+    else { const n = numBR(limpo); if(n==null || !isFinite(n)){ this.setState({indErro:"Valor inválido."}); return; } metas[escopo][def.id] = pct ? n/100 : n; }
+    try{
+      if(API_BASE_URL) await apiJson("/api/indicadores/metas", {method:"PUT", body:JSON.stringify({metas})});
+      else localStorage.setItem(LS_IND_METAS, JSON.stringify(metas));
+      this.setState({indMetas:metas, indErro:""});
+    }catch(e){ this.setState({indErro:"Não foi possível salvar a meta ("+e.message+")."}); }
+  }
+  indVals(){
+    const s = this.state;
+    if(this.moduloEfetivo()!=="indicadores") return {isInd:false};
+    const pedir = (chave, cond, fn)=>{ if(cond && !this[chave]){ this[chave] = true; setTimeout(fn, 0); } };
+    pedir("_indPedido", !s.indCarregado, ()=>this.indCarregarMetas());
+    pedir("_comIndPedido", this.permAba("comercial")!=="nenhum" && !s.comCarregado, ()=>this.carregarComercial());
+    pedir("_mktPedido", this.permAba("marketing")!=="nenhum" && !s.mktCarregado, ()=>this.mktCarregar());
+    pedir("_metaAdsPedido", this.permAba("marketing")!=="nenhum" && !s.metaAdsCarregado, ()=>this.metaCarregarAds());
+    pedir("_hd2Pedido", this.permAba("helpdesk")!=="nenhum" && !s.hd2Carregado, ()=>this.hd2Carregar(true));
+    const pode = this.permAba("operacao")==="editar";
+    const ativas = s.units.filter(u=>u.ativo!==false);
+    const escopo = s.indEscopo==="grupo" || ativas.some(u=>u.name===s.indEscopo) ? (s.indEscopo||"grupo") : "grupo";
+    const ref = s.indMes || (s.year+"-"+String(s.month+1).padStart(2,"0"));
+    const [ano, mesN] = ref.split("-").map(Number), mes = mesN-1;
+    const ant = new Date(Date.UTC(ano, mes-1, 1)), anoA = ant.getUTCFullYear(), mesA = ant.getUTCMonth();
+    const muda = k=>{ const d = new Date(Date.UTC(ano, mes+k, 1)); this.setState({indMes:d.toISOString().slice(0,7)}); };
+    const dados = {units:s.units, comVendas:s.comVendas, mktRegs:s.mktRegs, metaAds:s.metaAds, hd2Chamados:s.hd2Chamados};
+    const metasDe = esc=>{ const m = (s.indMetas||{})[esc] || {}; const out = {}; IND_DEFS.forEach(d=>{ out[d.id] = d.id in m ? m[d.id] : (d.metaPadrao!=null ? d.metaPadrao : null); }); return out; };
+    const atual = indCalcular(dados, escopo, ano, mes), anterior = indCalcular(dados, escopo, anoA, mesA), metas = metasDe(escopo);
+    const cards = IND_DEFS.map(def=>{
+      const v = atual[def.id].valor, va = anterior[def.id].valor, meta = metas[def.id], sit = indSituacao(def, v, meta);
+      let comp = "Sem comparação com "+MESES[mesA].toLowerCase(), compCor = "#8A94A6";
+      if(v!=null && va!=null){
+        const dif = def.fmt==="pct" ? (v-va)*100 : (va ? (v-va)/Math.abs(va)*100 : null);
+        if(dif!=null){ const bom = def.melhor==="maior" ? dif>=0 : dif<=0;
+          comp = (dif>0 ? "▲ " : dif<0 ? "▼ " : "= ")+Math.abs(dif).toLocaleString("pt-BR",{maximumFractionDigits:1})+(def.fmt==="pct" ? " p.p." : "%")+" vs "+MESES[mesA].toLowerCase()+" ("+indFmt(va, def.fmt)+")";
+          compCor = Math.abs(dif)<0.05 ? "#64748B" : bom ? "#027A48" : "#B42318"; }
+      }
+      const nota = atual[def.id].nota;
+      return {nome:def.nome, valor:indFmt(v, def.fmt), sit:sit.txt, cor:sit.cor, fundo:sit.fundo, barra:sit.barra,
+        largura: sit.pct==null ? "0%" : Math.max(3, Math.min(100, Math.round(sit.pct*100)))+"%",
+        metaTxt: meta==null ? "Sem meta definida" : "Meta "+(def.melhor==="menor" ? "até " : "")+indFmt(meta, def.fmt)+(sit.pct!=null && def.melhor==="maior" ? " · "+Math.round(sit.pct*100)+"% da meta" : ""),
+        metaBtn: meta==null ? "Definir meta" : "Meta", pode, onMeta:()=>this.indDefinirMeta(escopo, def, meta),
+        comp, compCor, fonte: def.fonte+(nota ? " · "+nota : "")};
+    });
+    // Lojas lado a lado
+    const COLS = ["faturamento","margem","ticket","lucro","despesa_receita","conversao","chamados_prazo"];
+    const cab = [{t:"Loja", dir:"left"}].concat(COLS.map(id=>({t:IND_DEFS.find(d=>d.id===id).nome.replace(" × meta",""), dir:"right"})));
+    const linha = (nome, esc, destaque)=>{ const r = indCalcular(dados, esc, ano, mes), m = metasDe(esc);
+      return {bg: destaque ? "#F8FAFC" : "#fff", cels:[{v:nome, dir:"left", peso:destaque ? 800 : 700, cor:"#0F172A", ponto:""}].concat(COLS.map(id=>{ const def = IND_DEFS.find(d=>d.id===id), sit = indSituacao(def, r[id].valor, m[id]);
+        return {v:indFmt(r[id].valor, def.fmt), dir:"right", peso:destaque ? 800 : 600, cor:"#334155", ponto: r[id].valor==null || m[id]==null ? "" : sit.barra}; }))}; };
+    const linhas = ativas.map(u=>linha(u.name.replace(/^Loja /,""), u.name, false)).concat([linha("Grupo", "grupo", true)]);
+    return {isInd:true, indErro:s.indErro, indPrevia:!API_BASE_URL, indCards:cards, indCab:cab, indLinhas:linhas,
+      indEscopo:escopo, indEscopoOps:[{value:"grupo", label:"Grupo (todas as lojas)"}].concat(ativas.map(u=>({value:u.name, label:u.name.replace(/^Loja /,"")}))),
+      indOnEscopo:(e)=>this.setState({indEscopo:e.target.value}), indMesTitulo:MESES[mes]+" "+ano, indMesAnt:()=>muda(-1), indMesProx:()=>muda(1)};
   }
   // ---------- Help desk (telas dentro do sistema, dados do módulo helpdesk-azul) ----------
   hd2Perfil(){
@@ -8269,7 +8625,8 @@ class Component extends DCLogic {
       onAuthSubmit:()=>this.submitAuth(),
       authSubmitLabel: s.authMode==="entrar" ? "Entrar" : "Criar conta",
 
-      sessionEmail: s.session ? s.session.email : "",
+      sessionEmail: s.session ? (s.session.nome || s.session.email) : "",
+      sessionSub: s.session ? (s.session.nome ? s.session.email : (s.session.role==="leitor" ? "somente leitura" : s.session.role)) : "",
       sessionRole: s.session ? (s.session.role==="leitor" ? "somente leitura" : s.session.role) : "",
       isAdmin: !!(s.session && s.session.role==="admin"),
       viewTabOperacaoStyle: isOperacao ? segOn : segOff,
@@ -8482,13 +8839,18 @@ class Component extends DCLogic {
         const pp = {...permsPadrao(u.role), ...(u.permissoes||{})};
         const selBase = {width:"100%",boxSizing:"border-box",padding:"5px 6px",borderRadius:"6px",fontSize:"12px",fontWeight:600,border:"1px solid #D8DFEE"};
         const cores = {nenhum:{background:"#F3F4F6",color:"#6B7280"}, ver:{background:"#EFF4FF",color:"#1D4ED8"}, editar:{background:"#E6F4F1",color:"#0F766E"}};
-        return {...u, onRoleChange:(e)=>this.changeUserRole(u,e.target.value),
+        const nomeAtual = (s.nomeEdit||{})[u.email]!=null ? s.nomeEdit[u.email] : (u.nome||"");
+        return {...u, nomeAtual, rotulo: u.nome ? u.nome+" ("+u.email+")" : u.email,
+          onNomeChange:(e)=>{ const v = e.target.value; this.setState(st=>({nomeEdit:{...(st.nomeEdit||{}), [u.email]:v}})); },
+          onNomeBlur:()=>{ const v = (this.state.nomeEdit||{})[u.email]; if(v!=null){ this.salvarNomeUsuario(u, v); this.setState(st=>{ const n = {...(st.nomeEdit||{})}; delete n[u.email]; return {nomeEdit:n}; }); } },
+          onRoleChange:(e)=>this.changeUserRole(u,e.target.value),
           isAdminUser: u.role==="admin", showPerms: u.role!=="admin",
           perfilAtual: perfilDe(pp), onPerfil:(e)=>{ const p=PERFIS_PRONTOS[e.target.value]; if(p) this.salvarPerms(u,{...p}); },
           perms: ABAS_PERM.concat(MODS_PERM).map(a=>({label:a.label, value:pp[a.id], style:{...selBase, ...cores[pp[a.id]]}, onChange:(e)=>this.changeUserPerm(u, a.id, e.target.value)}))};
       }),
       adminMsg: s.adminMsg,
-      newUserEmail:s.newUserEmail, newUserSenha:s.newUserSenha, newUserRole:s.newUserRole,
+      newUserEmail:s.newUserEmail, newUserSenha:s.newUserSenha, newUserRole:s.newUserRole, newUserNome:s.newUserNome||"",
+      onNewUserNome:(e)=>this.setState({newUserNome:e.target.value}),
       onNewUserEmail:(e)=>this.setState({newUserEmail:e.target.value}),
       onNewUserSenha:(e)=>this.setState({newUserSenha:e.target.value}),
       onNewUserRole:(e)=>this.setState({newUserRole:e.target.value}),
