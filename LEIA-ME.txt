@@ -1,3 +1,39 @@
+VERSÃO 2.9.0 (25/12/2026) — Painéis (dashboards)
+- Novo item "Painéis" no menu, em tema escuro, com duas abas:
+  · Resultado (DRE): faturamento, receita e % de margem do ano com a curva mês a mês e o melhor mês;
+    tabela por operação com barras (faturamento, receita, % margem e lucro final) e "Para onde vai o dinheiro"
+    (despesas do ano por categoria). Filtros: ano e operação.
+  · Vendas: faturamento líquido, nº de vendas e ticket médio do ano mês a mês; tabela por consultor com barras
+    e os fornecedores que mais trazem resultado. Filtros: ano e filial.
+- Passe o mouse na curva para ver o valor de cada mês.
+- Nome da pessoa no cadastro: "Criar usuário" ganhou o campo Nome, e na Administração dá para escrever/corrigir o nome
+  de cada usuário (clique no nome e edite). O nome aparece no menu, na saudação da tela Início, nos chamados do help desk,
+  no seletor "Alterar senha" e na auditoria. O servidor cria sozinho a coluna "nome" na tabela de usuários.
+Arquivos alterados:
+  server.js                 (raiz: nome do usuário)
+  public/index.html
+  public/js/constantes.js
+  public/js/paineis.js      (NOVO)
+
+============================================================
+
+VERSÃO 2.8.0 (25/12/2026) — Indicadores
+- Novo item "Indicadores" no menu (logo abaixo de Início), para quem tem acesso ao Financeiro.
+- 8 indicadores do mês, do grupo ou de cada loja: Faturamento × meta, Margem (receita ÷ faturamento), Ticket médio,
+  Conversão dos leads, Custo por venda, Lucro final, Despesa ÷ receita e Chamados no prazo.
+- Cada um com meta (verde na meta, amarelo perto, vermelho fora), barra de progresso e comparação com o mês anterior.
+  Metas padrão: margem 10%, conversão 20%, despesa/receita até 70%, chamados no prazo 90%; as demais você define
+  no botão "Definir meta" de cada cartão (metas por loja ou do grupo; quem edita o Financeiro pode alterar).
+- Tabela "Lojas lado a lado" com os indicadores de todas as lojas e o sinal de cada uma.
+- O servidor cria sozinho a tabela dre.config_geral, onde ficam as metas.
+Arquivos alterados:
+  marketing.js              (raiz: rotas /api/indicadores/metas)
+  public/index.html
+  public/js/constantes.js
+  public/js/indicadores.js  (NOVO)
+
+============================================================
+
 VERSÃO 2.7.0 (25/12/2026) — Help desk unificado ao sistema
 - O help desk agora é uma parte do sistema (menu Help desk), no mesmo layout, sem a janela embutida:
   Chamados (lista com filtros e busca + conversa do chamado com prints), Novo chamado, Relatório (por loja,

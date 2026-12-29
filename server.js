@@ -77,6 +77,7 @@ async function bootstrapSchema() {
   }
   try {
     await pool.query('ALTER TABLE dre.usuarios ADD COLUMN IF NOT EXISTS permissoes JSONB');
+    await pool.query('ALTER TABLE dre.usuarios ADD COLUMN IF NOT EXISTS nome TEXT');
   } catch (e) { logger.error('permissoes falhou: ' + (e.message)); }
   // Operação desativada (Administração): sai da consolidação e das listas; os lançamentos ficam.
   try {
@@ -278,12 +279,12 @@ app.use('/helpdesk', criarHelpdesk({
     if (!token) return null;
     let p; try { p = jwt.verify(token, JWT_SECRET); } catch (e) { return null; }
     if (p.tipo) return null;
-    const { rows } = await pool.query('SELECT id, email, role, permissoes FROM dre.usuarios WHERE id=$1', [p.id]);
+    const { rows } = await pool.query('SELECT id, email, nome, role, permissoes FROM dre.usuarios WHERE id=$1', [p.id]);
     const u = rows[0];
     if (!u) return null;
     const nivel = permsDe(u).helpdesk;
     if (nivel === 'nenhum') return null;
-    return { id: 'dre-' + u.id, email: u.email, perfil: u.role === 'admin' ? 'admin' : nivel === 'editar' ? 'suporte' : 'agente' };
+    return { id: 'dre-' + u.id, email: u.email, ...(u.nome ? { nome: u.nome } : {}), perfil: u.role === 'admin' ? 'admin' : nivel === 'editar' ? 'suporte' : 'agente' };
   },
   perfilPeloSistema: true,
   urlEntrar: '/',
@@ -389,7 +390,7 @@ app.post('/api/auth/login', async (req, res) => {
     const u = rows[0];
     if (!u || !senha || !(await bcrypt.compare(senha, u.senha_hash))) return res.status(401).json({ error: 'credenciais inválidas' });
     const token = jwt.sign({ id: u.id, email: u.email, role: u.role }, JWT_SECRET, { expiresIn: '30d' });
-    res.json({ token, user: { email: u.email, role: u.role, permissoes: permsDe(u) } });
+    res.json({ token, user: { email: u.email, nome: u.nome || '', role: u.role, permissoes: permsDe(u) } });
   } catch (e) {
     (req.log || logger).error('falha no login: ' + ((e && e.message) || e), { codigo: e && e.code, stack: e && e.stack });
     res.status(500).json({ error: (e && e.message) || 'erro desconhecido' });
@@ -412,9 +413,9 @@ app.post('/api/auth/register', async (req, res) => {
 });
 
 app.get('/api/me', auth(), async (req, res) => {
-  const { rows } = await pool.query('SELECT email, role, permissoes FROM dre.usuarios WHERE id=$1', [req.user.id]);
+  const { rows } = await pool.query('SELECT email, nome, role, permissoes FROM dre.usuarios WHERE id=$1', [req.user.id]);
   if (!rows[0]) return res.status(401).json({ error: 'unauthorized' });
-  res.json({ email: rows[0].email, role: rows[0].role, permissoes: permsDe(rows[0]) });
+  res.json({ email: rows[0].email, nome: rows[0].nome || '', role: rows[0].role, permissoes: permsDe(rows[0]) });
 });
 
 // ---------- operações ----------
@@ -1082,18 +1083,27 @@ app.patch('/api/cartoes/checks/:id', perm('faturas'), async (req, res) => {
 
 // ---------- usuários (admin) ----------
 app.get('/api/usuarios', auth(['admin']), async (req, res) => {
-  const { rows } = await pool.query('SELECT id, email, role, permissoes FROM dre.usuarios ORDER BY id');
-  res.json(rows.map(u => ({ id: u.id, email: u.email, role: u.role, permissoes: permsDe(u) })));
+  const { rows } = await pool.query('SELECT id, email, nome, role, permissoes FROM dre.usuarios ORDER BY id');
+  res.json(rows.map(u => ({ id: u.id, email: u.email, nome: u.nome || '', role: u.role, permissoes: permsDe(u) })));
 });
 app.post('/api/usuarios', auth(['admin']), async (req, res) => {
   const { email, senha, role } = req.body;
+  const nome = String(req.body.nome || '').trim().slice(0, 120) || null;
   const hash = await bcrypt.hash(senha, 10);
   const { rows } = await pool.query(
-    'INSERT INTO dre.usuarios (email, senha_hash, role) VALUES ($1,$2,$3) RETURNING id, email, role',
-    [email, hash, role]
+    'INSERT INTO dre.usuarios (email, senha_hash, role, nome) VALUES ($1,$2,$3,$4) RETURNING id, email, nome, role',
+    [email, hash, role, nome]
   );
-  await logAudit(req.user.id, 'Criou usuário', `${email} (${role})`);
+  await logAudit(req.user.id, 'Criou usuário', `${nome ? nome + ' · ' : ''}${email} (${role})`);
   res.json(rows[0]);
+});
+// Nome da pessoa (aparece no menu, na saudação, nos chamados do help desk e na auditoria).
+app.patch('/api/usuarios/:id/nome', auth(['admin']), async (req, res) => {
+  const nome = String((req.body && req.body.nome) || '').trim().slice(0, 120) || null;
+  const { rows } = await pool.query('UPDATE dre.usuarios SET nome=$1 WHERE id=$2 RETURNING email', [nome, req.params.id]);
+  if (!rows[0]) return res.status(404).json({ error: 'usuário não encontrado' });
+  await logAudit(req.user.id, 'Alterou nome', `${rows[0].email} → ${nome || '(sem nome)'}`);
+  res.json({ ok: true, nome: nome || '' });
 });
 app.patch('/api/usuarios/:id/role', auth(['admin']), async (req, res) => {
   await pool.query('UPDATE dre.usuarios SET role=$1 WHERE id=$2', [req.body.role, req.params.id]);

@@ -1,4 +1,5 @@
 // Marketing: verba de anúncios, calendário de posts, campanhas e leads por origem. Rotas em /api/marketing.
+// Também guarda as metas da tela Indicadores (/api/indicadores/metas).
 // Permissão própria "marketing" (sem acesso, visualizar ou editar), definida em Usuários e permissões.
 const { logger } = require('./logger');
 
@@ -18,6 +19,7 @@ module.exports = function (app, { pool, permMin, logAudit }) {
         atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now()
       )`);
       await pool.query('CREATE INDEX IF NOT EXISTS mkt_registros_tipo_idx ON dre.mkt_registros (tipo)');
+      await pool.query(`CREATE TABLE IF NOT EXISTS dre.config_geral (chave TEXT PRIMARY KEY, valor JSONB NOT NULL DEFAULT '{}', atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now())`);
       logger.info('schema marketing ok');
     } catch (e) { logger.error('schema marketing falhou: ' + e.message); }
   })();
@@ -83,6 +85,28 @@ module.exports = function (app, { pool, permMin, logAudit }) {
     }
     await logAudit(req.user.id, 'Marketing: excluiu ' + req.params.tipo, resumo(req.params.tipo, rows[0].dados));
     res.json({ ok: true });
+  });
+
+  // ---------- Indicadores: metas de cada indicador (por loja ou do grupo) ----------
+  const limparMetas = m => {
+    const out = {};
+    for (const [escopo, vals] of Object.entries(m && typeof m === 'object' ? m : {}).slice(0, 30)) {
+      if (!vals || typeof vals !== 'object') continue;
+      const e = {};
+      for (const [k, v] of Object.entries(vals).slice(0, 30)) { const n = Number(v); if (/^[a-z_]{2,30}$/i.test(k) && Number.isFinite(n)) e[k] = Math.round(n * 10000) / 10000; }
+      out[String(escopo).slice(0, 80)] = e;
+    }
+    return out;
+  };
+  rota('get', '/api/indicadores/metas', permMin('operacao', 'ver'), async (req, res) => {
+    const { rows } = await pool.query("SELECT valor FROM dre.config_geral WHERE chave='indicadores_metas'");
+    res.json({ metas: (rows[0] && rows[0].valor) || {} });
+  });
+  rota('put', '/api/indicadores/metas', permMin('operacao', 'editar'), async (req, res) => {
+    const metas = limparMetas(req.body && req.body.metas);
+    await pool.query(`INSERT INTO dre.config_geral (chave, valor) VALUES ('indicadores_metas', $1) ON CONFLICT (chave) DO UPDATE SET valor=EXCLUDED.valor, atualizado_em=now()`, [JSON.stringify(metas)]);
+    await logAudit(req.user.id, 'Indicadores: alterou metas', Object.keys(metas).join(', '));
+    res.json({ metas });
   });
 
   return {};
